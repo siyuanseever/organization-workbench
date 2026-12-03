@@ -1,0 +1,228 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青屿 人员变动</title>
+<style>
+  
+  :root{
+    --bg:#faf9f7; --panel:#fff; --line:#e6e3dd; --ink:#23211e; --dim:#7d7871;
+    --accent:#8a5a2b; --chip:#f0ece5; --track:#eceae5;
+    --join:#4a7c59; --leave:#9c3b3b; --move:#3f6f8f;
+    --warn:#a9611c; --warnbg:rgba(169,97,28,.10);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#1a1a1c; --panel:#232326; --line:#34343a; --ink:#e8e6e3;
+           --dim:#918d87; --accent:#d0a06a; --chip:#2d2d32; --track:#2e2e34;
+           --join:#7fb08d; --leave:#d98080; --move:#79a8c6;
+           --warn:#d69a52; --warnbg:rgba(214,154,82,.12); }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.6 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px 80px}
+
+  header{position:sticky;top:0;z-index:5;       
+         background:var(--bg);border-bottom:1px solid var(--line);
+         padding:14px 0 10px;margin-bottom:14px}
+  h1{font-size:16px;margin:0 0 2px;letter-spacing:.02em;font-weight:600}
+  .sub{color:var(--dim);font-size:12px}
+  .sub b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+
+  h2{font-size:15px;margin:26px 0 4px;font-weight:600}
+  .lead{color:var(--dim);font-size:12.5px;margin:0 0 10px;max-width:72ch}
+
+  
+  .note{padding:8px 11px;border-radius:8px;font-size:12.5px;line-height:1.8;
+        border-left:3px solid var(--warn);background:var(--warnbg)}
+  .note b{color:var(--warn)}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+  .chart{padding:10px 8px 4px;overflow-x:auto}
+  .chart svg{display:block;width:100%;min-width:560px;height:auto}
+  .chart text{font-size:11px;fill:var(--dim);font-variant-numeric:tabular-nums}
+  .chart .ln{fill:none;stroke:var(--accent);stroke-width:1.6}
+  .chart .grid{stroke:var(--line);stroke-width:1}
+  .chart .pt{fill:var(--accent)}
+  .chart .pt.guess{fill:var(--panel);stroke:var(--accent);stroke-width:1.2}
+  .chart .lab{fill:var(--ink);font-weight:500}
+  .keys{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);
+        padding:0 12px 10px}
+  .keys i{display:inline-block;width:8px;height:8px;border-radius:50%;
+          background:var(--accent);margin-right:5px;vertical-align:0}
+  .keys i.guess{background:var(--panel);border:1.2px solid var(--accent)}
+
+  .tbl{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;
+        white-space:nowrap}
+  th{font-size:11.5px;color:var(--dim);font-weight:500;background:var(--chip)}
+  tr:last-child td{border-bottom:none}
+  td.num{font-variant-numeric:tabular-nums;text-align:right}
+  td.d{font-variant-numeric:tabular-nums;color:var(--ink)}
+  td.d.none{color:var(--dim)}
+  td.t{color:var(--dim);white-space:normal;min-width:120px}
+  .wk td{background:var(--chip);font-size:12px;color:var(--dim);font-weight:500}
+
+  .chip{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:9px;
+        border:1px solid currentColor;line-height:1.5}
+  .chip.join{color:var(--join)} .chip.leave{color:var(--leave)}
+  .chip.move{color:var(--move)}
+  .empty{padding:18px;text-align:center;color:var(--dim);font-size:13px}
+</style>
+
+<script src="data.js"></script><script src="fixture-views.js"></script>
+<div class="wrap">
+<header>
+  <h1>青屿 人员变动</h1>
+  <div class="sub" id="sub">载入中…</div>
+</header>
+
+<div class="note"><b>这一页只摆日期，不下结论。</b>
+  从通讯录里消失可能是离职，也可能是转去别的组织、外包合同到期、换了账号；
+  日报、提交、群发言停了，可能是休假、转岗、换了写日报的群。
+  所以这里的每一行都只是线索，不能拿来推对人不利的结论。</div>
+
+<h2>通讯录人数</h2>
+<p class="lead" id="hcLead"></p>
+<div class="panel"><div class="chart" id="chart"></div>
+  <div class="keys"><span><i></i>日期准确</span><span><i class="guess"></i>日期按那次更新时最新的日报日推定</span></div>
+</div>
+
+<h2>名单快照里的进出</h2>
+<p class="lead" id="evLead"></p>
+<div class="panel tbl" id="events"></div>
+
+</div><script>
+(()=>{
+const $ = s => document.querySelector(s);
+const E = (t, c, x) => { const e = document.createElement(t);
+  if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const WEEK = "一二三四五六日";
+let D = null;
+
+function md(iso){ return iso ? iso.slice(5) : ""; }
+function daysSince(iso){
+  if (!iso) return null;
+  const t = new Date(D.generated.slice(0,10) + "T00:00:00") - new Date(iso + "T00:00:00");
+  return Math.round(t / 864e5);
+}
+function monday(iso){
+  const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-"
+       + String(d.getDate()).padStart(2,"0");
+}
+function dcell(tr, iso){
+  const td = E("td", "d" + (iso ? "" : " none"), iso || "—");
+  tr.appendChild(td); return td;
+}
+function nameCell(tr, name, link){
+  const td = E("td");
+  if (link){ const a = E("a", null, name); a.target="_top";a.href="index.html#attend/"+people.find(p=>p.name===name).id;
+             a.title = "看他在岗痕迹的逐日记录"; td.appendChild(a); }
+  else td.textContent = name;
+  tr.appendChild(td);
+}
+function table(head){
+  const t = E("table"), tr = E("tr");
+  for (const h of head) tr.appendChild(E("th", null, h));
+  t.appendChild(tr); return t;
+}
+
+function drawChart(){
+  const H = D.headcount;
+  const box = $("#chart");
+  if (!H.length){ box.appendChild(E("div","empty","更新日志里没有人数记录")); return; }
+  const W = 1000, HT = 230, L = 40, R = 16, T = 18, B = 30;
+  const t0 = +new Date(H[0].day), t1 = +new Date(H[H.length-1].day);
+  const ns = H.map(h => h.n);
+  const lo = Math.floor((Math.min(...ns) - 6) / 10) * 10, hi = Math.ceil((Math.max(...ns) + 6) / 10) * 10;
+  const x = d => L + (t1 === t0 ? 0 : (+new Date(d) - t0) / (t1 - t0) * (W - L - R));
+  const y = n => T + (hi - n) / (hi - lo) * (HT - T - B);
+  const NS = "http://www.w3.org/2000/svg";
+  const S = (t, a, txt) => { const e = document.createElementNS(NS, t);
+    for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; return e; };
+  const svg = S("svg", { viewBox: "0 0 " + W + " " + HT, role: "img",
+    "aria-label": "通讯录人数：" + H[0].day + " " + H[0].n + " 人，最高 " + Math.max(...ns)
+      + " 人，" + H[H.length-1].day + " " + H[H.length-1].n + " 人" });
+  for (let v = lo; v <= hi; v += 10){
+    svg.appendChild(S("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }));
+    svg.appendChild(S("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, v));
+  }
+
+  const first = new Date(H[0].day + "T00:00:00");
+  for (let d = new Date(first.getFullYear(), first.getMonth() + 1, 1); +d <= t1; d.setMonth(d.getMonth() + 1)){
+    const iso = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-01";
+    svg.appendChild(S("text", { x: x(iso), y: HT - 8, "text-anchor": "middle" }, (d.getMonth()+1) + " 月"));
+  }
+
+  let dpath = "";
+  H.forEach((h, i) => { dpath += (i ? " H" + x(h.day) + " V" + y(h.n) : "M" + x(h.day) + " " + y(h.n)); });
+  svg.appendChild(S("path", { class: "ln", d: dpath }));
+  for (const h of H){
+    const c = S("circle", { class: "pt" + (h.exact ? "" : " guess"), cx: x(h.day), cy: y(h.n), r: 2.6 });
+    c.appendChild(S("title", {}, h.day + "：" + h.n + " 人" + (h.depts ? " / " + h.depts + " 个部门" : "")
+                                + (h.exact ? "" : "（日期推定）")));
+    svg.appendChild(c);
+  }
+
+  const iMax = ns.lastIndexOf(Math.max(...ns));
+  const marks = [[0, "start"], [iMax, "middle"], [H.length - 1, "end"]];
+  const done = new Set();
+  for (const [i, anchor] of marks){
+    if (done.has(i)) continue; done.add(i);
+    svg.appendChild(S("text", { class: "lab", x: x(H[i].day), y: y(H[i].n) - 11, "text-anchor": anchor },
+                      md(H[i].day) + " · " + H[i].n));
+  }
+  box.appendChild(svg);
+
+  const last = H[H.length - 1], mx = H[iMax];
+  $("#hcLead").textContent=H[0].day+" 起始 "+H[0].n+" 人 · 期末 "+last.n+" 人 · 转入不改变组织总人数。";
+}
+
+function drawEvents(){
+  const box = $("#events"), ev = D.events, sn = D.snaps;
+  $("#evLead").textContent = sn.count
+    ? "每天通讯录抓成功后存一份名单，相邻两份比一次。已存 " + sn.count + " 份（" + sn.first
+      + (sn.count > 1 ? " ~ " + sn.last : "") + "）。「后来又出现」的多半是那天抓少了，不是人的事。"
+    : "还没有名单快照。";
+  if (!ev.length){
+    box.appendChild(E("div","empty", sn.count < 2
+      ? "名单从 " + (sn.first || "今天") + " 开始存，存满两份才有第一次对比。"
+      : "这段时间名单没有变化。"));
+    return;
+  }
+  const t = table(["变化", "名字", "部门", "岗位", "在哪两份之间", "最后日报", "末次提交", "末次群发言", "备注"]);
+  const byWk = {};
+  for (const e of ev) (byWk[monday(e.day)] = byWk[monday(e.day)] || []).push(e);
+  for (const wk of Object.keys(byWk).sort().reverse()){
+    const es = byWk[wk];
+    const c = k => es.filter(e => e.kind === k).length;
+    const h = E("tr","wk"), td = E("td", null,
+      wk + " 这一周：新出现 " + c("join") + "，不见了 " + c("leave") + "，换部门 " + c("move"));
+    td.colSpan = 9; h.appendChild(td); t.appendChild(h);
+    const order = { leave: 0, join: 1, move: 2 };
+    es.sort((a, b) => order[a.kind] - order[b.kind] || b.day.localeCompare(a.day));
+    for (const e of es){
+      const tr = E("tr"), k = E("td");
+      k.appendChild(E("span", "chip " + e.kind, { join: "新出现", leave: "不见了", move: "换部门" }[e.kind]));
+      tr.appendChild(k);
+      nameCell(tr, e.name, e.kind !== "leave");
+      tr.appendChild(E("td", "t", e.kind === "move" ? (e.fromTeam || "—") + " → " + (e.team || "—") : e.team || "—"));
+      tr.appendChild(E("td", "t", e.title || "—"));
+      tr.appendChild(E("td", "d", md(e.prev) + " ~ " + md(e.day)));
+      if (e.kind === "leave"){ dcell(tr, e.lastReport); dcell(tr, e.lastCommit); dcell(tr, e.lastMsg); }
+      else for (let i = 0; i < 3; i++) tr.appendChild(E("td", "d none", ""));
+      tr.appendChild(E("td", "t", e.back ? md(e.back) + " 又出现" : ""));
+      t.appendChild(tr);
+    }
+  }
+  box.appendChild(t);
+}
+
+
+D=fixtureViews.changes(); drawChart();drawEvents();$("#sub").textContent="合成组织 · 变动登记";$("#evLead").textContent="按周汇总合成变动记录";
+})();
+</script>

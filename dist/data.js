@@ -47,7 +47,7 @@ const repos = [
   {id:"public-portal", name:"public-portal", business:"portal", lang:"TypeScript", owners:["su","lin"], branch:"main", file:"src/entrypoints.ts",
     code:'export const entrypoints = [\n  { path: "/events", service: "event-service" },\n  { path: "/spaces", service: "space-booking" },\n];'},
   {id:"event-service", name:"event-service", business:"events", lang:"TypeScript", owners:["lu"], branch:"main", file:"src/enrolment.ts",
-    code:'export function enrolmentStatus(confirmed, capacity) {\n  return confirmed < capacity ? "confirmed" : "waitlisted";\n}'},
+    code:'export function enrolmentStatus(confirmed: number, capacity: number) {\n  return confirmed < capacity ? "confirmed" : "waitlisted";\n}\n\nexport function register(eligible: boolean, confirmed: number, capacity: number) {\n  if (!eligible) return "ineligible";\n  return enrolmentStatus(confirmed, capacity);\n}'},
   {id:"space-booking", name:"space-booking", business:"spaces", lang:"TypeScript", owners:["lu","su"], branch:"main", file:"src/overlap.ts",
     code:'export function overlaps(a, b) {\n  return a.start < b.end && b.start < a.end;\n}'},
   {id:"identity-service", name:"identity-service", business:"identity", lang:"TypeScript", owners:["zhou"], branch:"main", file:"src/permissions.ts",
@@ -65,3 +65,51 @@ const activities = [
   {id:"A-03", date:"2027-02-05", person:"lu", business:"events", repo:"event-service", type:"提交", text:"实现名额用尽后转入候补的分支。"},
   {id:"A-02", date:"2027-02-04", person:"zhou", business:"identity", repo:"identity-service", type:"提交", text:"增加空间预约的成员权限判断。"},
 ];
+
+// Independent synthetic records. A trace is a dated observation, not a measure of attendance.
+const requirements = [
+  {id:"Q-101",name:"活动名额满后进入候补",business:"events",owner:"lu",state:"已验收",activity:"A-03",criteria:"名额已满时，新报名返回候补状态。"},
+  {id:"Q-102",name:"预约前检查时段冲突",business:"spaces",owner:"su",state:"验证中",activity:"A-06",criteria:"两个时段重叠时提示冲突，并保留原预约。"},
+  {id:"Q-103",name:"漏斗单列候补报名",business:"insights",owner:"ye",state:"测试中",activity:"A-07",criteria:"报表分别列出候补和确认数量。"}
+];
+const journals = [
+  {id:"J-1",date:"2027-02-09",person:"ye",text:"按确认、候补两类重算报名漏斗，测试样本已核对。下一步检查取消后重复计数。",req:"Q-103"},
+  {id:"J-2",date:"2027-02-08",person:"xian",text:"已复测相邻时段和重叠时段。相邻时段可预约，重叠请求触发冲突提示。",req:"Q-102"},
+  {id:"J-3",date:"2027-02-05",person:"lu",text:"实现名额耗尽后的候补分支，已提交验收。",req:"Q-101"}
+];
+const rosterEvents = [
+  {date:"2027-02-01",team:"platform",person:"he",type:"转入",note:"开始维护消息投递与回执。"},
+  {date:"2027-02-03",team:"insight",person:"xian",type:"加入",note:"加入跨业务验证工作。"}
+];
+
+// Reproducible scale fixture. Each team maintains one additional component.
+const teamNames=["空间运营","内容编辑","志愿服务","公共设施","活动交付","会员服务","开放接口","服务质量","设计系统"];
+teamNames.forEach((name,i)=>teams.push({id:"unit-"+i,name,note:name+"服务与交付",lead:""}));
+const surnames=[..."沈陈许江余梁顾周唐温韩夏陆程苏林杨钟"];
+const given=[..."青帆宁岚桐舟禾初澄溪远"];
+for(let i=people.length;i<200;i++){
+  const team=teams[(i-7)%teams.length];
+  const name=surnames[Math.floor((i-7)/given.length)]+given[(i-7)%given.length];
+  const p={id:"m"+i,name,team:team.id,role:["开发工程师","验证工程师","应用工程师"][Math.floor(i/teams.length)%3],focus:team.name+"交付与验证"};
+  if(!team.lead) team.lead=p.id;
+  people.push(p);
+}
+teams.forEach((t,i)=>{
+  const id="delivery-"+i;
+  const owners=people.filter(p=>p.team===t.id && p.id.startsWith("m")).map(p=>p.id);
+  const name=t.name+"交付台";
+  business.push({id,name,team:t.id,family:"团队服务",owners,stage:"test",summary:"汇总团队交付记录并校验发布条件。",modules:["记录录入","条件校验","变更归档"]});
+  repos.push({id:"delivery-kit-"+i,name:"delivery-kit-"+i,business:id,lang:"TypeScript",owners,branch:"test",file:"src/ready.ts",code:"export function ready(checks: boolean[]) {\n  return checks.length > 0 && checks.every(Boolean);\n}"});
+});
+const rosterBaseline={date:"2026-09-30",count:178};
+const formerPeople=[];
+for(let i=0;i<29;i++){
+  const p=people[171+i];
+  const date=new Date(Date.UTC(2026,9,3+i*4)).toISOString().slice(0,10);
+  rosterEvents.push({date,team:p.team,person:p.id,type:"加入",note:"登记进入团队名册。"});
+}
+for(let i=0;i<8;i++){
+  const p={id:"former-"+i,name:["田榆","方岑","何晴","乔竹","梅白","朱遥","蒋闻","罗琪"][i]};
+  formerPeople.push(p);
+  rosterEvents.push({date:new Date(Date.UTC(2026,9,14+i*15)).toISOString().slice(0,10),team:teams[i].id,person:p.id,type:"离开",note:"从在册名册移出。"});
+}

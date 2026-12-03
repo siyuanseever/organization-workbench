@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>云效需求</title>
+<style>
+  :root{
+    --bg:#faf9f7; --panel:#fff; --line:#e6e3dd; --ink:#23211e; --dim:#7d7871;
+    --accent:#8a5a2b; --chip:#f0ece5;
+    --warn:#a9611c; --warnbg:rgba(169,97,28,.10);
+    --ok:#4a7c59; --okbg:rgba(74,124,89,.12); --run:#3f6f8f; --runbg:rgba(63,111,143,.12);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#1a1a1c; --panel:#232326; --line:#34343a; --ink:#e8e6e3;
+           --dim:#918d87; --accent:#d0a06a; --chip:#2d2d32;
+           --warn:#d69a52; --warnbg:rgba(214,154,82,.12);
+           --ok:#7fb08d; --okbg:rgba(127,176,141,.14); --run:#79a8c6; --runbg:rgba(121,168,198,.14); }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.6 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 80px}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);
+         border-bottom:1px solid var(--line);padding:14px 0 10px;margin-bottom:6px}
+  h1{font-size:16px;margin:0 0 2px;font-weight:600}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:10px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input,select,button{font:inherit;font-size:13px;color:inherit;background:var(--panel);
+       border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+  input{min-width:220px;flex:1;max-width:360px}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  button{cursor:pointer;background:var(--chip);border-color:transparent}
+  button:hover{border-color:var(--accent)}
+  .seg{display:flex;gap:3px}
+  .seg button.on,#rec.on,#dn.on{background:var(--accent);color:#fff}
+  select{max-width:200px}
+  .row{display:grid;grid-template-columns:92px 74px 1fr 140px 82px;gap:10px;align-items:baseline;
+       padding:7px 8px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+  .row:hover{background:var(--chip)}
+  .row .sn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--accent)}
+  .row .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .ty{font-size:11.5px;color:var(--dim);margin-left:6px}
+  .row .who{font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .d{font-size:12px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+  .st{font-size:11.5px;padding:0 7px;border-radius:999px;background:var(--chip);color:var(--dim);
+      justify-self:start;white-space:nowrap}
+  .st.st-done{background:var(--okbg);color:var(--ok)}
+  .st.st-run{background:var(--runbg);color:var(--run)}
+  .st.st-todo{background:var(--warnbg);color:var(--warn)}
+  .new{font-size:10.5px;color:var(--warn);margin-left:6px}
+  .more{display:block;margin:14px auto}
+  .empty{color:var(--dim);text-align:center;padding:50px 0}
+  @media (max-width:700px){
+    .row{grid-template-columns:84px 1fr;gap:4px 8px}
+    .row .st{grid-column:1}.row .t{grid-column:2;grid-row:1}
+    .row .who,.row .d{grid-column:2;text-align:left}
+    input{min-width:0;max-width:none}
+  }
+  .row.lv1{padding-left:30px;box-shadow:inset 2px 0 0 var(--line)}
+  .row.lv2{padding-left:52px;box-shadow:inset 2px 0 0 var(--line)}
+  .row.ctx{background:var(--chip);color:var(--dim);margin-top:6px}
+  .row.ctx .t{font-weight:600}
+  .ctxtag{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px}
+  .kids{font-size:11px;color:var(--accent);margin-left:6px}
+  .grp{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;
+       background:var(--panel);margin:14px 0;overflow:hidden}
+  .grp .row{border-bottom:1px solid var(--line)}
+  .grp .row:last-child{border-bottom:0}
+  .grp .row.ctx,.grp .row.lv0{background:var(--chip);border-bottom:1px solid var(--line);margin-top:0}
+  .grp .row.lv0 .t{font-weight:600}
+  .grp .row.lv1{padding-left:34px;box-shadow:none;position:relative}
+  .grp .row.lv1::before{content:"";position:absolute;left:16px;top:0;bottom:0;border-left:2px solid var(--line)}
+  .grp .row.lv1::after{content:"";position:absolute;left:16px;top:50%;width:10px;border-top:2px solid var(--line)}
+  .grp .row.lv2{padding-left:60px;box-shadow:none;position:relative}
+  .grp .row.lv2::before{content:"";position:absolute;left:42px;top:0;bottom:0;border-left:2px solid var(--line)}
+  .single{margin:0}
+</style>
+</head>
+<body>
+<script src="data.js"></script><script src="fixture-views.js"></script>
+<div class="wrap">
+<header>
+  <h1>云效需求单</h1>
+  <div class="sub" id="sub"></div>
+  <div class="controls">
+    <input id="q" placeholder="搜标题、单号、负责人（可拼音）…" autocomplete="off">
+    <div class="seg" id="scope">
+      <button data-s="mine" class="on">跟我有关</button>
+      <button data-s="assigned" title="负责人是我">我负责</button>
+      <button data-s="created" title="创建人是我">我创建</button>
+      <button data-s="all">全部</button>
+    </div>
+    <div class="seg" id="view" title="层级：子项缩进挂在父需求下面；父需求不在结果里时显示为灰色表头">
+      <button data-v="tree" class="on">层级</button>
+      <button data-v="flat">平铺</button>
+    </div>
+    <button id="dn" title="已完成 / 已关闭 / 已取消等终态默认不显示，只看没解决完的">含已完成</button>
+    <button id="rec" title="云效回收站里的单子已不能修改，默认不显示">含回收站</button>
+    <select id="st"><option value="">全部状态</option></select>
+    <select id="ty"><option value="">全部类型</option></select>
+    
+  </div>
+</header>
+<div id="list"></div>
+<button class="more" id="more" style="display:none">再显示 300 条</button>
+</div>
+
+<script id="data" type="application/json">null</script>
+<script src="contact-search.js"></script>
+<script>
+(()=>{
+const D = {rows:fixtureViews.reqs,me:"苏棠",fetched:"2027-02-09"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const day = ms => { if (!ms) return ""; const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+function stCls(s) {
+  s = s || "";
+  if (/已完成|已关闭|已修复|已取消|暂不修复|无效|重复|无法重现/.test(s)) return "st-done";
+  if (/待处理|待确认|再次打开|待开发|待设计/.test(s)) return "st-todo";
+  return "st-run";
+}
+const PAGE = 300;
+
+const U = new URLSearchParams(location.search);
+const S = { scope: U.get("scope") || "all", st: U.get("st") || "",
+            ty: U.get("ty") || "", q: U.get("q") || "", shown: PAGE,
+            view: U.get("view") === "flat" ? "flat" : "tree", rec: U.get("rec") === "1", done: U.get("done") === "1" };
+
+
+const SCOPE = { mine: r => r.mine, assigned: r => D.me && r.assigned === D.me, created: r => D.me && r.creator === D.me };
+const SCOPE_NAME = { mine: "跟我有关（创建 / 负责 / 参与）", assigned: "我负责的", created: "我创建的", all: "全部" };
+const isDone = r => stCls(r.status) === "st-done";
+
+const showDone = () => S.done || !!S.st;
+function inScope() {
+  const rs = S.rec ? D.rows : D.rows.filter(r => !r.recycled);
+  return rs.filter(SCOPE[S.scope] || (() => true));
+}
+
+function fillSelect(el, key, rows, cur, label) {
+  const c = {};
+  for (const r of rows) if (r[key]) c[r[key]] = (c[r[key]] || 0) + 1;
+  const ks = Object.keys(c).sort((a, b) => c[b] - c[a]);
+  if (cur && !(cur in c)) ks.unshift(cur);
+  el.innerHTML = `<option value="">${label}</option>`
+    + ks.map(k => `<option value="${esc(k)}"${k === cur ? " selected" : ""}>${esc(k)} (${c[k] || 0})</option>`).join("");
+}
+
+
+function matcher(q) {
+  q = q.trim();
+  if (!q) return () => true;
+  const lq = q.toLowerCase();
+  const names = Object.keys(D.py || {});
+  const sc = window.SEARCH ? SEARCH.batch(names.map(n => D.py[n]), q) : [];
+  const hitName = new Set(names.filter((n, i) => sc[i] >= 0));
+  return r => (r.subject || "").toLowerCase().includes(lq)
+    || (r.sn || "").toLowerCase().includes(lq)
+    || (r.assigned || "").toLowerCase().includes(lq) || (r.creator || "").toLowerCase().includes(lq)
+    || hitName.has(r.assigned) || hitName.has(r.creator);
+}
+
+
+function treeEntries(rows) {
+  const P = D.parents || {}, inSet = new Map(rows.map(r => [r.sn, r]));
+  const node = new Map();
+  const get = sn => {
+    if (!node.has(sn)) node.set(sn, { r: inSet.get(sn) || { sn, ...(P[sn] || {}), parentSn: (P[sn] || {}).parentSn }, ctx: !inSet.has(sn), kids: [], m: 0 });
+    return node.get(sn);
+  };
+  for (const r of rows) {
+    let cur = get(r.sn), n = 0;
+    while (cur.r.parentSn && n++ < 6) {
+      const par = get(cur.r.parentSn);
+      if (!par.kids.includes(cur)) par.kids.push(cur);
+      cur = par;
+    }
+  }
+  const hasPar = nd => nd.r.parentSn && node.has(nd.r.parentSn);
+  const mod = nd => nd.m = Math.max(nd.r.modified || 0, ...nd.kids.map(mod));
+  const roots = [...node.values()].filter(nd => !hasPar(nd));
+  roots.forEach(mod);
+  const out = [], walk = (nd, lv) => {
+    out.push({ r: nd.r, lv, ctx: nd.ctx, nk: nd.kids.length });
+    nd.kids.sort((a, b) => b.m - a.m).forEach(k => walk(k, Math.min(lv + 1, 2)));
+  };
+  roots.sort((a, b) => b.m - a.m).forEach(nd => walk(nd, 0));
+  return out;
+}
+function rowHtml(e) {
+  const r = e.r;
+  return `
+    <a class="row lv${e.lv}${e.ctx ? " ctx" : ""}" target="_top" href="index.html#reqs/${encodeURIComponent(r.sn)}">
+      <span class="sn">${esc(r.sn)}</span>
+      <span class="st ${stCls(r.status)}">${esc(r.status || "")}</span>
+      <span class="t" title="${esc(r.subject)}">${esc(r.subject)}<span class="ty">${esc(r.type || "")}</span>${
+        e.ctx ? `<span class="ctxtag" title="这条没在当前结果里，只是为了显示下面的子项属于谁">上级</span>` : ""}${
+        e.nk ? `<span class="kids">${e.nk} 个子项</span>` : ""}${
+        r.detailOnly ? `<span class="new" title="列表里还没有，打开过详情才出现">新</span>` : ""}</span>
+      <span class="who">${e.ctx ? "" : (r.assigned ? "负责 " + esc(r.assigned) : "未指派")}${!e.ctx && r.creator && r.creator !== r.assigned ? " · 建 " + esc(r.creator) : ""}</span>
+      <span class="d">${day(r.modified)}</span>
+    </a>`;
+}
+
+function draw() {
+  const base0 = inScope();
+  const base = showDone() ? base0 : base0.filter(r => !isDone(r));
+  fillSelect($("#st"), "status", base0, S.st, "全部状态");
+  fillSelect($("#ty"), "type", base, S.ty, "全部类型");
+  const m = matcher(S.q);
+  const rows = base.filter(r => (!S.st || r.status === S.st) && (!S.ty || r.type === S.ty) && m(r));
+  const ents = S.view === "tree" ? treeEntries(rows) : rows.map(r => ({ r, lv: 0 }));
+  let cut = ents.length;
+  if (ents.length > S.shown) { cut = S.shown; while (cut < ents.length && ents[cut].lv > 0) cut++; }
+  const view = ents.slice(0, cut);
+  
+  let html = "", i = 0;
+  while (i < view.length) {
+    const e = view[i];
+    if (e.lv === 0 && e.nk) {
+      let j = i + 1; while (j < view.length && view[j].lv > 0) j++;
+      html += `<div class="grp">${view.slice(i, j).map(rowHtml).join("")}</div>`; i = j;
+    } else { html += rowHtml(e); i++; }
+  }
+  $("#list").innerHTML = html || `<div class="empty">没有符合条件的单子</div>`;
+  $("#more").style.display = cut < ents.length ? "block" : "none";
+  $("#sub").innerHTML = `${esc(SCOPE_NAME[S.scope] || "全部")}`
+    + ` · 命中 <b>${rows.length}</b> 条，共 ${base.length} 条 · ${S.view === "tree" ? "按组内最新更新倒序，子项缩进" : "按更新时间倒序"}`
+    + ` · 列表抓于 ${esc(D.fetched || "?")}`;
+  $("#rec").classList.toggle("on", S.rec);
+  $("#dn").classList.toggle("on", S.done);
+  $("#dn").textContent = S.done ? "含已完成" : `含已完成（${base0.length - base0.filter(r => !isDone(r)).length}）`;
+  $("#rec").textContent = S.rec ? "含回收站（" + D.rows.filter(r => r.recycled && (SCOPE[S.scope] || (() => true))(r)).length + "）" : "含回收站";
+  document.querySelectorAll("#view button").forEach(b => b.classList.toggle("on", b.dataset.v === S.view));
+  document.querySelectorAll("#scope button").forEach(b => b.classList.toggle("on", b.dataset.s === S.scope));
+  const p = new URLSearchParams();
+  for (const k of ["scope", "st", "ty", "q"]) if (S[k]) p.set(k, S[k]);
+  if (S.view === "flat") p.set("view", "flat");
+  if (S.rec) p.set("rec", "1");
+  if (S.done) p.set("done", "1");
+  if(location.protocol!=="file:")history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
+}
+
+if (!D.me) for (const s of ["mine", "assigned", "created"]) $("#scope").querySelector(`[data-s="${s}"]`).title = "通讯录里没找到本人（is_self），只能看全部";
+$("#q").value = S.q;
+$("#q").addEventListener("input", e => { S.q = e.target.value; S.shown = PAGE; draw(); });
+$("#scope").addEventListener("click", e => { const s = e.target.dataset.s; if (!s) return;
+  S.scope = s; S.shown = PAGE; draw(); });
+$("#view").addEventListener("click", e => { const v = e.target.dataset.v; if (!v) return;
+  S.view = v; S.shown = PAGE; draw(); });
+$("#dn").addEventListener("click", () => { S.done = !S.done; S.shown = PAGE; draw(); });
+$("#rec").addEventListener("click", () => { S.rec = !S.rec; S.shown = PAGE; draw(); });
+$("#st").addEventListener("change", e => { S.st = e.target.value; S.shown = PAGE; draw(); });
+$("#ty").addEventListener("change", e => { S.ty = e.target.value; S.shown = PAGE; draw(); });
+$("#more").addEventListener("click", () => { S.shown += PAGE; draw(); });
+
+draw();
+})();
+</script>

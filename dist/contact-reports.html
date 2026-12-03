@@ -1,0 +1,201 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>青屿 日报浏览</title>
+<style>
+  :root{
+    --bg:#faf9f7; --panel:#fff; --line:#e6e3dd; --ink:#23211e; --dim:#7d7871;
+    --accent:#8a5a2b; --chip:#f0ece5; --hit:#fff3c4;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#1a1a1c; --panel:#232326; --line:#34343a; --ink:#e8e6e3;
+           --dim:#918d87; --accent:#d0a06a; --chip:#2d2d32; --hit:#4a3f1a; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.65 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;
+       display:flex;height:100vh;overflow:hidden}
+  aside{width:264px;flex:none;border-right:1px solid var(--line);background:var(--panel);
+        display:flex;flex-direction:column}
+  aside h1{font-size:13px;margin:0;padding:14px 16px 10px;letter-spacing:.04em;
+           color:var(--dim);font-weight:600;border-bottom:1px solid var(--line)}
+  aside h1 a{float:right;font-weight:400;font-size:12px;text-decoration:none;
+             color:var(--accent)}
+  aside h1 a:hover{text-decoration:underline}
+  .filters{padding:12px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+  input,select,button{font:inherit;color:inherit;background:var(--bg);
+       border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  button{cursor:pointer;background:var(--chip);border-color:transparent}
+  button:hover{border-color:var(--accent)}
+  .seg{display:flex;gap:4px}
+  .seg button{flex:1;padding:5px 0;font-size:13px}
+  .seg button.on{background:var(--accent);color:#fff}
+  .listhead{padding:8px 14px 4px;font-size:12px;color:var(--dim)}
+  .scroll{overflow-y:auto;flex:1}
+  .p{padding:6px 14px;cursor:pointer;border-left:3px solid transparent;
+     display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .p:hover{background:var(--chip)}
+  .p.on{border-left-color:var(--accent);background:var(--chip)}
+  .p b{font-weight:500}
+  .p .n{color:var(--dim);font-size:12px;flex:none}
+  .p .t{color:var(--dim);font-size:12px;display:block}
+  main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .bar{padding:10px 18px;border-bottom:1px solid var(--line);display:flex;
+       align-items:center;gap:12px;background:var(--panel);flex:none}
+  .bar .grow{flex:1;color:var(--dim);font-size:13px}
+  .feed{overflow-y:auto;flex:1;padding:16px 18px 60px}
+  article{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+          padding:14px 16px;margin-bottom:12px}
+  article header{display:flex;gap:10px;align-items:baseline;margin-bottom:8px;
+                 flex-wrap:wrap}
+  article header b{font-size:15px}
+  .tag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--chip);
+       color:var(--dim)}
+  .tag.wk{background:var(--accent);color:#fff}
+  .day{color:var(--dim);font-size:12px;margin-left:auto}
+  section{margin:7px 0}
+  section .k{font-size:12px;color:var(--accent);font-weight:600}
+  section .v,.body{white-space:pre-wrap;word-break:break-word}
+  .body{color:var(--ink)}
+  .nofull{border-color:#8a6320;color:#c98a2e}
+  .nofullnote{font-size:11px;color:var(--dim);background:rgba(201,138,46,.09);
+    border-left:2px solid #c98a2e;padding:4px 7px;border-radius:3px;margin:4px 0 6px}
+  mark{background:var(--hit);color:inherit;border-radius:2px}
+  .empty{color:var(--dim);text-align:center;padding:60px 0}
+  .pager{display:flex;gap:8px;align-items:center}
+  .pager button{padding:4px 12px}
+  .pager button:disabled{opacity:.35;cursor:default}
+</style>
+
+<script src="data.js"></script><script src="fixture-views.js"></script>
+<aside>
+  <h1>青屿 日报 / 周报</h1>
+  <div class="filters">
+    <input id="q" placeholder="搜正文…" autocomplete="off">
+    <div class="seg" id="kind">
+      <button data-k="" class="on">全部</button>
+      <button data-k="daily">日报</button>
+      <button data-k="weekly">周报</button>
+    </div>
+    <select id="day"><option value="">全部日期</option></select>
+    <input id="pq" placeholder="过滤人名（可拼音）…" autocomplete="off">
+  </div>
+  <div class="listhead" id="phead">人</div>
+  <div class="scroll" id="plist"></div>
+</aside>
+
+<main>
+  <div class="bar">
+    <div class="grow" id="stat">加载中…</div>
+    <div class="pager">
+      <button id="prev">← 上一页</button>
+      <span id="pinfo" style="color:var(--dim);font-size:13px"></span>
+      <button id="next">下一页 →</button>
+    </div>
+  </div>
+  <div class="feed" id="feed"></div>
+</main>
+
+
+<script src="contact-search.js"></script>
+<script>
+(()=>{
+const $ = s => document.querySelector(s);
+const state = { name:"", day:"", kind:"", q:"", page:1, size:20 };
+let SUM = null;
+
+const esc = s => (s||"").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function hl(s){
+  s = esc(s);
+  if(!state.q) return s;
+  const re = new RegExp(state.q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"), "gi");
+  return s.replace(re, m => `<mark>${m}</mark>`);
+}
+
+async function boot(){
+  SUM = fixtureViews.summary;
+  $("#day").insertAdjacentHTML("beforeend",
+    SUM.days.map(d => `<option value="${d.day}">${d.day}（${d.n}）</option>`).join(""));
+  drawPeople();
+  load();
+}
+
+function drawPeople(){
+  const f = $("#pq").value.trim();
+
+
+  const pys = f ? SEARCH.batch(SUM.people.map(p => p.py || ""), f) : null;
+  const list = SUM.people.filter((p, i) => !f || pys[i] >= 0
+                                        || (p.name||"").includes(f));
+  $("#phead").textContent = `${list.length} 人（按日报篇数）`;
+  $("#plist").innerHTML =
+    `<div class="p ${state.name?"":"on"}" data-n=""><b>全部人</b>
+       <span class="n">${SUM.total}</span></div>` +
+    list.map(p => `<div class="p ${state.name===p.name?"on":""}" data-n="${esc(p.name)}">
+        <div><b>${esc(p.name)}</b>
+          <span class="t">${esc(p.team||p.location||"")} ${esc(p.title||"")}</span></div>
+        <span class="n">${p.n}</span></div>`).join("");
+  $("#plist").querySelectorAll(".p").forEach(el => el.onclick = () => {
+    state.name = el.dataset.n; state.page = 1; drawPeople(); load();
+  });
+}
+
+async function load(){
+  const p = new URLSearchParams({ page:state.page, size:state.size });
+  for(const k of ["name","day","kind","q"]) if(state[k]) p.set(k, state[k]);
+  const d = fixtureViews.reports(p);
+  $("#stat").textContent =
+    `${d.total} 篇` + (state.name?` · ${state.name}`:"") +
+    (state.day?` · ${state.day}`:"") +
+    (state.kind?` · ${state.kind==="weekly"?"周报":"日报"}`:"") +
+    (state.q?` · 搜「${state.q}」`:"");
+  $("#pinfo").textContent = `${d.page} / ${d.pages}`;
+  $("#prev").disabled = d.page<=1;
+  $("#next").disabled = d.page>=d.pages;
+  $("#feed").innerHTML = d.items.length ? d.items.map(card).join("")
+    : `<div class="empty">没有匹配的日报</div>`;
+  $("#feed").scrollTop = 0;
+}
+
+function card(x){
+  const secs = x.sections.length
+    ? x.sections.map(s => `<section><div class="k">${esc(s.key)}</div>
+        <div class="v">${hl(s.value)}</div></section>`).join("")
+    : `<div class="body">${hl(x.body)}</div>`;
+  return `<article>
+    <header>
+      <b>${esc(x.name)}</b>
+      <span class="tag ${x.kind==="weekly"?"wk":""}">${x.kind==="weekly"?"周报":"日报"}</span>
+      <span class="tag">${esc(x.template||"")}</span>
+      ${x.dept_name?`<span class="tag">${esc(x.dept_name)}</span>`:""}
+      <span class="day">${x.day||""} · ${esc(x.source)}</span>
+      ${x.full ? `<span class="tag" style="border-color:#2f6f4f;color:#5cba8b">全文</span>`
+               : `<span class="tag nofull" title="${esc(x.noFull||"")}">🔒 无权限看全文</span>`}
+    </header>
+    ${x.full ? "" : `<div class="nofullnote">${esc(x.noFull||"")}</div>`}
+    ${x.title?`<div style="font-weight:500;margin-bottom:4px">${hl(x.title)}</div>`:""}
+    ${secs}<a target="_top" href="index.html#reqs/${encodeURIComponent(x.req)}">关联需求 · ${esc(x.req)}</a>
+  </article>`;
+}
+
+let t;
+$("#q").oninput = () => { clearTimeout(t); t = setTimeout(()=>{
+  state.q = $("#q").value.trim(); state.page = 1; load(); }, 250); };
+$("#pq").oninput = () => drawPeople();
+$("#day").onchange = () => { state.day = $("#day").value; state.page = 1; load(); };
+$("#kind").onclick = e => {
+  if(e.target.tagName!=="BUTTON") return;
+  $("#kind").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b===e.target));
+  state.kind = e.target.dataset.k; state.page = 1; load();
+};
+$("#prev").onclick = () => { state.page--; load(); };
+$("#next").onclick = () => { state.page++; load(); };
+addEventListener("keydown", e => {
+  if(e.target.tagName==="INPUT") return;
+  if(e.key==="ArrowLeft" && !$("#prev").disabled) $("#prev").click();
+  if(e.key==="ArrowRight" && !$("#next").disabled) $("#next").click();
+});
+const ref=new URLSearchParams(location.search).get("id");const note=fixtureViews.notes.find(n=>n.id===ref);state.name=note?.name||fixtureViews.person(ref)?.name||"";boot();
+
+})();
+</script>

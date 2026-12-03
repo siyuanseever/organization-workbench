@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>需求单</title>
+<style>
+  
+  :root{
+    --bg:#faf9f7; --panel:#fff; --line:#e6e3dd; --ink:#23211e; --dim:#7d7871;
+    --accent:#8a5a2b; --chip:#f0ece5; --code:#f4f1ec;
+    --warn:#a9611c; --warnbg:rgba(169,97,28,.10);
+    --ok:#4a7c59; --okbg:rgba(74,124,89,.12); --run:#3f6f8f; --runbg:rgba(63,111,143,.12);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#1a1a1c; --panel:#232326; --line:#34343a; --ink:#e8e6e3;
+           --dim:#918d87; --accent:#d0a06a; --chip:#2d2d32; --code:#2a2a2f;
+           --warn:#d69a52; --warnbg:rgba(214,154,82,.12);
+           --ok:#7fb08d; --okbg:rgba(127,176,141,.14); --run:#79a8c6; --runbg:rgba(121,168,198,.14); }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.65 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:980px;margin:0 auto;padding:18px 16px 80px}
+  .crumb{font-size:12.5px;color:var(--dim);margin-bottom:6px;display:flex;gap:10px;
+         flex-wrap:wrap;align-items:center}
+  .crumb a{text-decoration:none}
+  .crumb .sp{flex:1}
+  h1{font-size:20px;line-height:1.4;margin:0 0 8px;font-weight:600;word-break:break-word}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .chip{padding:1px 9px;border-radius:999px;font-size:12px;background:var(--chip);color:var(--dim)}
+  .chip.sn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+  .chip.st-done{background:var(--okbg);color:var(--ok)}
+  .chip.st-run{background:var(--runbg);color:var(--run)}
+  .chip.st-todo{background:var(--warnbg);color:var(--warn)}
+  .fresh{font-size:12px;color:var(--dim);margin:0 0 14px;padding:6px 10px;border-radius:6px;
+         background:var(--chip);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .fresh.bad{background:var(--warnbg);color:var(--warn)}
+  .fresh .sp{flex:1}
+  button{font:inherit;font-size:12px;color:inherit;background:var(--panel);cursor:pointer;
+         border:1px solid var(--line);border-radius:6px;padding:3px 10px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  
+  .meta{display:flex;flex-wrap:wrap;gap:1px;
+        background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;
+        margin-bottom:18px}
+  .meta div{background:var(--panel);padding:7px 11px;min-width:0;flex:1 1 200px}
+  .meta .k{display:block;font-size:11px;color:var(--dim);letter-spacing:.04em}
+  .meta .v{word-break:break-word}
+  section{margin:0 0 20px}
+  section > h2{font-size:12px;letter-spacing:.06em;color:var(--dim);font-weight:600;
+               margin:0 0 8px;text-transform:uppercase}
+  ul.rel{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;
+         background:var(--panel)}
+  ul.rel li{padding:6px 11px;border-top:1px solid var(--line);display:flex;gap:8px;
+            align-items:baseline;min-width:0}
+  ul.rel li:first-child{border-top:0}
+  ul.rel .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  ul.rel .m{font-size:12px;color:var(--dim);flex:none}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+  .doc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 18px;
+       overflow-x:auto;word-break:break-word}
+  .doc img{max-width:100%}
+  .doc table{border-collapse:collapse;display:block;overflow-x:auto}
+  .doc th,.doc td{border:1px solid var(--line);padding:4px 8px}
+  .doc pre{background:var(--code);padding:10px;border-radius:6px;overflow-x:auto}
+  .doc code{background:var(--code);padding:0 4px;border-radius:3px;font-size:.92em}
+  .doc pre code{padding:0;background:none}
+  .doc blockquote{margin:0;padding:0 12px;border-left:3px solid var(--line);color:var(--dim)}
+  .empty{color:var(--dim);font-style:italic;padding:10px 0}
+  .cm{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 14px;
+      margin-bottom:8px}
+  .cm .who{font-size:12px;color:var(--dim);padding-top:6px}
+  .cm .who b{color:var(--ink);font-weight:600}
+  .err{padding:14px;border-radius:8px;background:var(--warnbg);color:var(--warn)}
+  @media (max-width:600px){ h1{font-size:17px} .doc{padding:4px 12px} }
+  .act{background:var(--accent);color:#fff;border-color:transparent;padding:2px 10px;border-radius:999px}
+  .ro{font-size:12px;color:var(--warn);background:var(--warnbg);padding:4px 10px;border-radius:6px;margin:0 0 12px}
+  .cmbox{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel)}
+  .cmbox textarea{width:100%;min-height:76px;resize:vertical;font:inherit;font-size:13px;color:inherit;
+                  background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+  .cmbox .bar{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:12px;color:var(--dim)}
+  .cmbox .bar .sp{flex:1}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .dlg{background:var(--panel);color:var(--ink);border-radius:10px;max-width:520px;width:100%;padding:18px 20px;
+       box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .dlg h3{margin:0 0 10px;font-size:15px}
+  .dlg .warnline{font-size:12.5px;color:var(--warn);background:var(--warnbg);padding:6px 10px;border-radius:6px;margin:12px 0}
+  .dlg blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--chip);
+                  white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;font-size:13px}
+  .dlg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  .dlg .btns button{padding:5px 16px;border-radius:6px;font-size:13px}
+  .dlg .btns .go{background:var(--accent);color:#fff;border-color:transparent}
+  .dlg .btns button:disabled{opacity:.45;cursor:not-allowed}
+  .dlg select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit}
+  .dlg .res{font-size:13px;margin-top:8px;min-height:1.2em}
+  .dlg .res.bad{color:#c0392b}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="data.js"></script><script src="fixture-views.js"></script><script>
+const ref=new URLSearchParams(location.search).get("id");
+const req=requirements.find(row=>row.id===ref);
+const activity=req && activities.find(a=>a.id===req.activity);
+const D={ref,item:req && {...fixtureViews.reqs.find(r=>r.sn===ref),fmt:"md",body:req.criteria,space:business.find(b=>b.id===req.business).name,comments:[],customFields:[{name:"交付记录",value:activity?.text||"暂无登记"}]}};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ts = ms => { if (!ms) return ""; const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const reqHref = sn => "contact-req.html?id=" + encodeURIComponent(sn);
+function stCls(s) {
+  s = s || "";
+  if (/已完成|已关闭|已修复|已取消|暂不修复|无效|重复|无法重现/.test(s)) return "st-done";
+  if (/待处理|待确认|再次打开|待开发|待设计/.test(s)) return "st-todo";
+  return "st-run";
+}
+
+
+if (window.DOMPurify) {
+  DOMPurify.addHook("afterSanitizeAttributes", node => {
+    if (node.tagName === "A" && node.getAttribute("href")) {
+      node.setAttribute("target", "_blank");
+      node.setAttribute("rel", "noopener noreferrer");
+    }
+  });
+}
+function render(fmt, src) {
+  src = src || "";
+  if (!src.trim()) return "";
+  let html;
+  if (fmt === "md") {
+    if (!window.marked) return `<pre>${esc(src)}</pre>`;
+    html = marked.parse(src, { gfm: true, breaks: true });
+  } else {
+    html = src;
+  }
+  return window.DOMPurify ? DOMPurify.sanitize(html) : `<pre>${esc(src)}</pre>`;
+}
+
+function freshLine(){return '<div class="fresh">本机合成记录 · 只读</div>'}
+function page() {
+  const app = document.getElementById("app");
+  const it = D.item;
+  if (!it) {
+    document.title = (D.ref || "需求单") + " · 拿不到";
+    app.innerHTML = `<div class="crumb"><a href="index.html#reqs" target="_top">← 需求列表</a></div>
+      <h1>${esc(D.ref || "")}</h1>
+      <div class="err">拿不到这张单，本地也没有缓存。原因：${esc(D.refreshErr || "未知")}`
+      + (D.refreshHint ? `（${esc(D.refreshHint)}）` : "") + `
+      </div>`;
+    return;
+  }
+  document.title = `${it.sn || ""} ${it.subject || ""}`.trim();
+  const cell = (k, v) => v ? `<div><span class="k">${esc(k)}</span><span class="v">${v}</span></div>` : "";
+  const list = a => (a && a.length) ? esc(a.join("、")) : "";
+  let h = `<div class="crumb"><a href="index.html#reqs" target="_top">← 需求列表</a><span class="sp"></span>`
+    + (it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">在云效打开 ↗</a>` : "")
+    + `</div>
+    <h1>${esc(it.subject || "")}</h1>
+    <div class="chips">
+      <span class="chip sn">${esc(it.sn || it.id)}</span>
+      ${it.status ? `<span class="chip ${stCls(it.status)}">${esc(it.status)}</span>` : ""}
+      ${it.type ? `<span class="chip">${esc(it.type)}</span>` : ""}
+      ${it.priority ? `<span class="chip">优先级 ${esc(it.priority)}</span>` : ""}
+      ${D.canWrite && !it.recycled ? `<button class="act" id="chgst" title="把状态写进云效，会弹确认框">改状态</button>` : ""}
+    </div>
+    ${it.recycled ? `<div class="ro">这张单在云效回收站里，不能修改（只读）。</div>` : ""}
+    ${freshLine()}
+    <div class="meta">
+      ${cell("负责人", esc(it.assigned || "（未指派）"))}
+      ${cell("创建人", esc(it.creator))}
+      ${cell("迭代", esc(it.sprint))}
+      ${cell("参与人", list(it.participants))}
+      ${cell("抄送", list(it.trackers))}
+      ${cell("验证人", esc(it.verifier))}
+      ${cell("标签", list(it.labels))}
+      ${cell("版本", list(it.versions))}
+      ${(it.customFields || []).map(c => cell(c.name, esc(c.value))).join("")}
+      ${cell("创建", esc(ts(it.created)))}
+      ${cell("更新", esc(ts(it.modified)) + (it.modifier ? ` · ${esc(it.modifier)}` : ""))}
+      ${cell("项目", esc(it.space))}
+    </div>`;
+  if (it.parent) {
+    const p = it.parent;
+    h += `<section><h2>父单</h2><ul class="rel"><li>`
+      + (p.sn ? `<a class="mono" href="${reqHref(p.sn)}">${esc(p.sn)}</a>
+                 <span class="t">${esc(p.subject || "")}</span><span class="m">${esc(p.status || "")}</span>`
+              : `<a class="mono" href="${reqHref(p.id)}">${esc(p.id)}</a>
+                 <span class="t" style="color:var(--dim)">本地列表里没有这条父单</span>`)
+      + `</li></ul></section>`;
+  }
+  if (it.children && it.children.length) {
+    h += `<section><h2>子单（${it.children.length}）</h2><ul class="rel">`
+      + it.children.map(k => `<li><a class="mono" href="${reqHref(k.sn)}">${esc(k.sn)}</a>
+          <span class="t" title="${esc(k.subject)}">${esc(k.subject)}</span>
+          <span class="m">${esc(k.status || "")}${k.assigned ? " · " + esc(k.assigned) : ""}</span></li>`).join("")
+      + `</ul><div style="font-size:11.5px;color:var(--dim);margin-top:4px">子单来自本地列表（按父单 id 找），列表一天抓一次。</div></section>`;
+  }
+  const body = render(it.fmt, it.body);
+  h += `<section><h2>正文</h2>` + (body ? `<div class="doc">${body}</div>` : `<div class="empty">没有正文</div>`) + `</section>`;
+  h += `<section><h2>评论${it.comments ? `（${it.comments.length}）` : ""}</h2>`;
+  if (it.comments && it.comments.length)
+    h += it.comments.map(c => `<div class="cm"><div class="who"><b>${esc(c.user || "?")}</b> · ${esc(ts(c.at))}</div>
+      <div class="doc" style="border:0;padding:0">${render(c.fmt, c.body) || "<p class='empty'>（空）</p>"}</div></div>`).join("");
+  else if (it.comments) h += `<div class="empty">没有评论</div>`;
+  else h += `<div class="empty">评论拿不到：${esc(it.commentsErr || "未知")}</div>`;
+  if (D.canWrite && !it.recycled)
+    h += `<div class="cmbox"><textarea id="cmtxt" maxlength="2000" placeholder="写评论（支持 Markdown）。点「发评论」后会先弹确认框，确认了才发到云效。"></textarea>
+      <div class="bar"><span id="cmcnt">0 / 2000</span><span class="sp"></span><button class="act" id="cmsend">发评论…</button></div></div>`;
+  h += `</section>`;
+  app.innerHTML = h;
+
+}
+
+page();</script></body></html>

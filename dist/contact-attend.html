@@ -1,0 +1,392 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青屿 在岗痕迹</title>
+<style>
+  
+  :root{
+    --bg:#faf9f7; --panel:#fff; --line:#e6e3dd; --ink:#23211e; --dim:#7d7871;
+    --accent:#8a5a2b; --chip:#f0ece5; --track:#eceae5;
+    --code:#4a7c59; --mr:#6e7f43; --rep:#8a5a2b; --msg:#3f6f8f;
+    --warn:#a9611c; --warnbg:rgba(169,97,28,.10);
+    --gone:#9c3b3b; --gonebg:rgba(156,59,59,.10);
+    --ok:#4a7c59; --wk:rgba(138,90,43,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#1a1a1c; --panel:#232326; --line:#34343a; --ink:#e8e6e3;
+           --dim:#918d87; --accent:#d0a06a; --chip:#2d2d32; --track:#2e2e34;
+           --code:#7fb08d; --mr:#a3b173; --rep:#d0a06a; --msg:#79a8c6;
+           --warn:#d69a52; --warnbg:rgba(214,154,82,.12);
+           --gone:#d98080; --gonebg:rgba(217,128,128,.12);
+           --ok:#7fb08d; --wk:rgba(208,160,106,.06); }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.6 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px 80px}
+
+  header{position:sticky;top:0;z-index:5;      
+         background:var(--bg);
+         border-bottom:1px solid var(--line);padding:14px 0 10px;margin-bottom:14px}
+  h1{font-size:16px;margin:0 0 2px;letter-spacing:.02em;font-weight:600}
+  h1 a{float:right;font-size:12px;font-weight:400;margin-left:12px}
+  .sub{color:var(--dim);font-size:12px}
+  .sub b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+
+  input,button,select{font:inherit;color:inherit;background:var(--panel);
+       border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+  input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  button{cursor:pointer;background:var(--chip);border-color:transparent}
+  button:hover{border-color:var(--accent)}
+
+  .cols{display:grid;grid-template-columns:214px 1fr;gap:18px;align-items:start}
+  @media (max-width:820px){ .cols{grid-template-columns:1fr} }
+
+  
+  .side input{width:100%;margin-bottom:8px}
+  .plist{max-height:74vh;overflow:auto;border:1px solid var(--line);
+         border-radius:8px;background:var(--panel)}
+  .pi{display:flex;justify-content:space-between;gap:6px;align-items:baseline;
+      padding:5px 9px;cursor:pointer;border-bottom:1px solid var(--line);
+      font-size:13px}
+  .pi:last-child{border-bottom:none}
+  .pi:hover{background:var(--chip)}
+  .pi.on{background:var(--accent);color:#fff}
+  .pi .t{color:var(--dim);font-size:11px}
+  .pi.on .t{color:rgba(255,255,255,.75)}
+  .pi .c{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;
+         white-space:nowrap;text-align:right}
+  .pi.on .c{color:rgba(255,255,255,.85)}
+  
+  .pi .pb{display:block;height:3px;border-radius:2px;background:var(--code);
+          margin:3px 0 0 auto;min-width:2px}
+  .pi.on .pb{background:#fff}
+  .pi .pb.over{box-shadow:2px 0 0 var(--ink)}
+  .sortby{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--dim);
+          margin:-2px 0 8px}
+  .sortby select{padding:3px 6px;font-size:12px}
+
+  
+  .who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+       margin:0 0 10px}
+  .who h2{font-size:18px;margin:0;font-weight:600}
+  .who .t{color:var(--dim);font-size:12.5px}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));
+         gap:9px;margin-bottom:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+        padding:9px 11px}
+  .card .k{font-size:11.5px;color:var(--dim);letter-spacing:.02em}
+  .card .v{font-size:19px;font-variant-numeric:tabular-nums;line-height:1.3}
+  .card .v small{font-size:12px;color:var(--dim)}
+
+  
+  .note{padding:8px 11px;border-radius:8px;font-size:12.5px;line-height:1.8;
+        border-left:3px solid var(--warn);background:var(--warnbg);
+        margin-bottom:12px}
+  .note b{color:var(--warn)}
+  .note.q{border-left-color:var(--msg);background:rgba(63,111,143,.08)}
+  .note.q b{color:var(--msg)}
+
+  .legend{font-size:12px;color:var(--dim);margin:0 0 8px;
+          display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;
+      margin-right:4px;vertical-align:-1px}
+
+  
+  .days{border:1px solid var(--line);border-radius:8px;background:var(--panel);
+        overflow:hidden}
+  .dh,.dr{display:grid;
+      grid-template-columns:104px 336px 104px 1fr;
+      gap:10px;align-items:center;padding:4px 11px;
+      border-bottom:1px solid var(--line)}
+  .dh{font-size:11.5px;color:var(--dim);background:var(--chip);padding:6px 11px}
+  .dr:last-child{border-bottom:none}
+  .dr.we{background:var(--wk)}
+  .dr.no .d,.dr.no .rng{color:var(--dim)}
+  .d{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .d i{font-style:normal;color:var(--dim);margin-left:4px;font-size:11px}
+  .rng{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .src{font-size:11.5px;color:var(--dim);display:flex;align-items:center;gap:8px;
+       flex-wrap:wrap}
+  .src em{font-style:normal;font-variant-numeric:tabular-nums}
+  
+  .db{display:inline-block;height:8px;border-radius:2px;background:var(--code);
+      min-width:2px;flex:none}
+
+  
+  .hb{display:flex;gap:1px}
+  .hb i{width:13px;height:15px;border-radius:2px;background:var(--track);
+        display:block}
+  .hb i.c{background:var(--code)} .hb i.v{background:var(--mr)}
+  
+  .hb i.ca{background:color-mix(in srgb,var(--code) 35%,var(--track))}
+  .hb i.cb{background:color-mix(in srgb,var(--code) 60%,var(--track))}
+  .hb i.cc{background:color-mix(in srgb,var(--code) 82%,var(--track))}
+  .hb i.cd{background:var(--code);box-shadow:inset 0 0 0 1px var(--ink)}
+  .hb i.r{background:var(--rep)}  .hb i.g{background:var(--msg)}
+  .ticks{display:flex;gap:1px;font-size:9px;color:var(--dim);
+         font-variant-numeric:tabular-nums}
+  .ticks i{width:13px;display:block;font-style:normal;text-align:left}
+
+  .empty{padding:22px;text-align:center;color:var(--dim)}
+  .bar{display:flex;gap:8px;align-items:center;margin:14px 0 0}
+  textarea{width:100%;height:270px;margin-top:9px;font:12px/1.65 ui-monospace,
+      SFMono-Regular,Menlo,monospace;color:inherit;background:var(--panel);
+      border:1px solid var(--line);border-radius:8px;padding:10px;display:none}
+</style>
+
+<script src="data.js"></script><script src="fixture-views.js"></script>
+<div class="wrap">
+<header>
+  <h1>青屿 在岗痕迹</h1>
+  <div class="sub" id="sub">载入中…</div>
+</header>
+
+<div class="cols">
+  <div class="side">
+    <input id="q" placeholder="找人（名字 / 拼音 / 岗位）" autocomplete="off">
+    <label class="sortby">排序
+      <select id="sort">
+        <option value="days">有记录的天数</option>
+        <option value="nc">代码提交条数</option>
+      </select>
+    </label>
+    <div class="plist" id="plist"></div>
+  </div>
+  <div id="detail"></div>
+</div>
+</div>
+
+
+<script src="contact-search.js"></script>
+<script>
+(()=>{
+const $ = s => document.querySelector(s);
+const E = (t, c, x) => { const e = document.createElement(t);
+  if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const WEEK = "一二三四五六日";
+const SRC = { code:["代码提交","c"], mr:["代码评审","v"], rep:["日报","r"],
+              msg:["群消息","g"] };
+let D = null, WHO = null;
+
+function hm(m){ return (m/60|0) + " 小时" + (m%60 ? " " + (m%60) + " 分" : ""); }
+
+function people(){
+  const q = ($("#q").value || "").trim().toLowerCase();
+  const names = Object.keys(D.people);
+
+  const pys = q ? SEARCH.batch(names.map(n => D.people[n].py || ""), q) : null;
+  return names
+    .filter((n, i) => !q || pys[i] >= 0
+                   || (n + " " + D.people[n].title).toLowerCase().includes(q))
+    .sort((a,b) => (b === "苏棠") - (a === "苏棠")
+        || ($("#sort").value === "nc"
+            ? (D.people[b].sum.nc || 0) - (D.people[a].sum.nc || 0) : 0)
+        || D.people[b].sum.covered - D.people[a].sum.covered
+        || a.localeCompare(b, "zh"));
+}
+
+function drawList(){
+  const box = $("#plist"); box.textContent = "";
+  const ns = people();
+  if (!ns.length){ box.appendChild(E("div","empty","没找到")); return; }
+
+
+
+  const ncs = Object.values(D.people).map(p => p.sum.nc || 0).filter(Boolean).sort((a,b) => a - b);
+  const capNc = Math.max(1, ncs.length ? ncs[Math.floor(0.95 * (ncs.length - 1))] : 1);
+  for (const n of ns){
+    const p = D.people[n], s = p.sum;
+    const row = E("div", "pi" + (n === WHO ? " on" : ""));
+    const L = E("span"); L.appendChild(E("b", null, n));
+    if (p.title) L.appendChild(E("span", "t", " " + p.title));
+    row.appendChild(L);
+    const C = E("span","c", s.covered + "/" + s.workdays
+                + (s.nc ? " · 提交 " + s.nc : ""));
+    if (s.nc){
+      const pb = E("i","pb" + (s.nc > capNc ? " over" : ""));
+      pb.style.width = Math.max(2, Math.round(Math.min(1, s.nc / capNc) * 64)) + "px";
+      C.appendChild(pb);
+    }
+    row.appendChild(C);
+    row.onclick = () => { WHO = n; draw(); };
+    box.appendChild(row);
+  }
+}
+
+function card(k, v, small){
+  const c = E("div","card"); c.appendChild(E("div","k",k));
+  const b = E("div","v", v);
+  if (small){ const s = E("small", null, " " + small); b.appendChild(s); }
+  c.appendChild(b); return c;
+}
+
+function codeLevel(n){ return !n ? "c" : n >= 8 ? "cd" : n >= 4 ? "cc" : n >= 2 ? "cb" : "ca"; }
+
+function hourBar(h, hc){
+  const on = {}, nc = {};
+  for (const [hr, n, src] of (h || [])) on[hr] = src;
+  for (const [hr, n] of (hc || [])) nc[hr] = n;
+  const bar = E("div","hb");
+  for (let i = 0; i < 24; i++){
+
+
+    const s = on[i];
+    const cls = !s ? "" : s.includes("c") ? codeLevel(nc[i]) : s.includes("v") ? "v"
+              : s.includes("r") ? "r" : "g";
+    const cell = E("i", cls);
+    if (s) cell.title = String(i).padStart(2, "0") + " 点"
+        + (nc[i] ? "，提交 " + nc[i] + " 条" : "");
+    bar.appendChild(cell);
+  }
+  return bar;
+}
+
+function dayCounts(r){
+  return Object.entries(r.n).map(([k,v]) => SRC[k][0] + " "
+    + (k === "code" && r.nc ? r.nc : k === "mr" && r.nm ? r.nm : v)).join("　");
+}
+
+function draw(){
+  drawList();
+  const box = $("#detail"); box.textContent = "";
+  const p = D.people[WHO];
+  if (!p){ box.appendChild(E("div","empty","左边选一个人")); return; }
+  const s = p.sum;
+
+  const who = E("div","who");
+  who.appendChild(E("h2", null, WHO));
+  who.appendChild(E("span","t", [p.title, p.team].filter(Boolean).join(" · ")));
+  box.appendChild(who);
+
+  const cards = E("div","cards");
+  cards.appendChild(card(s.from + " ~ " + s.to,
+      s.covered + " / " + s.workdays, "工作日有记录"));
+  if (s.readable){
+    cards.appendChild(card("常规起止", s.firstMed + " – " + s.lastMed));
+    cards.appendChild(card("最早 / 最晚", s.earliest + " / " + s.latest));
+    cards.appendChild(card("常规时长", hm(s.spanMed)));
+  }
+  if (s.nc) cards.appendChild(card("代码提交", s.nc, "条"));
+  if (s.nm) cards.appendChild(card("代码评审", s.nm, "个"));
+  if (s.weekend) cards.appendChild(card("周末有记录", s.weekend, "天"));
+  if (s.night) cards.appendChild(card("21 点后还有记录", s.night, "天"));
+  box.appendChild(cards);
+
+  if (!s.readable){
+    const n = E("div","note q");
+    n.appendChild(E("b","看不出起止时间。"));
+    n.appendChild(document.createTextNode(
+      "这个人每天的记录集中在一两个时刻（多半就是提交日报那一下），"
+      + s.workdays + " 个工作日里只有 " + s.spread
+      + " 天的痕迹拉得开。所以这一页对他只能确认「当天有工作」，"
+      + "不能读成上下班时间。"));
+    box.appendChild(n);
+  }
+
+  const n2 = E("div","note");
+  n2.appendChild(E("b","这是下限，不是考勤。"));
+  n2.appendChild(document.createTextNode(
+    "格子只在系统里留下痕迹的那一刻才亮：开会、看文档、写方案、跟人对需求"
+    + "都不留痕，所以空白处不代表没在工作。本页只展示合成样例"
+    + "中的提交与日报。"));
+  box.appendChild(n2);
+
+  const lg = E("div","legend");
+  for (const k of ["code","mr","rep","msg"]){
+    const w = E("span"); const sw = E("span","sw");
+    sw.style.background = "var(--" + (k === "code" ? "code" : k) + ")";
+    w.appendChild(sw); w.appendChild(document.createTextNode(SRC[k][0]));
+    lg.appendChild(w);
+  }
+  if (s.nc){
+
+    const sc = E("span"); sc.appendChild(document.createTextNode("每小时提交"));
+    for (const [cls, t] of [["ca","1"],["cb","2–3"],["cc","4–7"],["cd","8+"]]){
+      const w = E("span","hb"); w.style.display = "inline-flex";
+      w.style.margin = "0 3px 0 8px"; w.style.verticalAlign = "-2px";
+      const c = E("i", cls); c.style.width = "10px"; c.style.height = "10px";
+      w.appendChild(c); sc.appendChild(w); sc.appendChild(document.createTextNode(t));
+    }
+    lg.appendChild(sc);
+  }
+  const tot = dayCounts({ n: s.n || {}, nc: s.nc, nm: s.nm });
+  if (tot) lg.appendChild(E("span", null, "合计：" + tot));
+  box.appendChild(lg);
+
+
+
+  const days = E("div","days");
+  const dh = E("div","dh");
+  dh.appendChild(E("div", null, "日期"));
+  const tk = E("div","ticks");
+  for (let i = 0; i < 24; i++) tk.appendChild(E("i", null, i % 3 ? "" : i));
+  dh.appendChild(tk);
+  dh.appendChild(E("div", null, "起 – 止"));
+  dh.appendChild(E("div", null, "记录"));
+  days.appendChild(dh);
+
+  const dayMax = Math.max(1, ...Object.values(p.days).map(r => r.nc || 0));
+  const d0 = new Date(s.from + "T00:00:00"), d1 = new Date(s.to + "T00:00:00");
+  for (let d = d0; d <= d1; d.setDate(d.getDate() + 1)){
+    const iso = d.getFullYear() + "-"
+      + String(d.getMonth() + 1).padStart(2,"0") + "-"
+      + String(d.getDate()).padStart(2,"0");
+    const wd = (d.getDay() + 6) % 7;
+    const r = p.days[iso];
+    const row = E("div","dr" + (wd >= 5 ? " we" : "") + (r ? "" : " no"));
+    const dd = E("div","d", iso.slice(5));
+    dd.appendChild(E("i", null, "周" + WEEK[wd]));
+    row.appendChild(dd);
+    row.appendChild(hourBar(r && r.h, r && r.hc));
+    row.appendChild(E("div","rng", r ? r.first + " – " + r.last
+                                    : (wd >= 5 ? "休息" : "无记录")));
+    const src = E("div","src");
+    if (r && r.nc){
+      const b = E("i","db");
+      b.style.width = Math.max(2, Math.round(r.nc / dayMax * 72)) + "px";
+      b.title = "当天提交 " + r.nc + " 条";
+      src.appendChild(b);
+    }
+    if (r) src.appendChild(E("span", null, dayCounts(r)));
+    row.appendChild(src);
+    days.appendChild(row);
+  }
+  box.appendChild(days);
+
+  const bar = E("div","bar");
+  const btn = E("button", null, "生成可以发出去的文字版");
+  const ta = E("textarea"); ta.readOnly = true;
+  btn.onclick = async () => {
+    if (ta.style.display === "block"){ ta.style.display = "none"; return; }
+    btn.disabled = true;
+    try {
+      ta.value=WHO+" · "+Object.keys(p.days).sort().join("、"); ta.style.display = "block"; ta.select();
+    } finally { btn.disabled = false; }
+  };
+  bar.appendChild(btn);
+  bar.appendChild(E("span","src","按「起止 + 逐日」排版，可直接复制"));
+  box.appendChild(bar); box.appendChild(ta);
+}
+
+Promise.resolve(fixtureViews.attend()).then(d => {
+  if (d.error){ $("#sub").textContent = d.error; return; }
+  D = d;
+  const w = d.window;
+  $("#sub").innerHTML = "窗口 <b>" + w.from + "</b> ~ <b>" + w.to
+    + "</b>（工作日 <b>" + w.workdays + "</b> 天）· 名册成员 <b>"
+    + Object.keys(d.people).length + "</b> · 更新于 " + d.generated;
+  const q=fixtureViews.person(new URLSearchParams(location.search).get("id"))?.name;
+  WHO = (q && d.people[q]) ? q : (d.people["苏棠"] ? "苏棠"
+        : Object.keys(d.people)[0]);
+  draw();
+}).catch(e => { $("#sub").textContent = "载入失败：" + e; });
+
+$("#q").oninput = drawList;
+$("#sort").onchange = drawList;
+
+})();
+</script>

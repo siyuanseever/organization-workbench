@@ -1,0 +1,527 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青屿 代码协作</title>
+<style>
+  
+  :root{
+    --bg:#faf9f7; --panel:#fff; --line:#e6e3dd; --ink:#23211e; --dim:#7d7871;
+    --accent:#8a5a2b; --chip:#f0ece5; --track:#eceae5; --grid:#efece6;
+    --warn:#a9611c; --warnbg:rgba(169,97,28,.10); --wk:rgba(138,90,43,.05);
+    --p0:#8a5a2b; --p1:#2f6f9f; --p2:#3f8a55; --p3:#a8457a; --p4:#6b5bb0;
+    --p5:#b07a12; --p6:#2a8a8a; --p7:#9c3b3b; --p8:#5f6f2a; --p9:#77706a;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#1a1a1c; --panel:#232326; --line:#34343a; --ink:#e8e6e3;
+           --dim:#918d87; --accent:#d0a06a; --chip:#2d2d32; --track:#2e2e34; --grid:#2a2a2f;
+           --warn:#d69a52; --warnbg:rgba(214,154,82,.12); --wk:rgba(208,160,106,.06);
+           --p0:#d0a06a; --p1:#7fb3dc; --p2:#82c095; --p3:#e08bb8; --p4:#aa9cf0;
+           --p5:#e3b552; --p6:#6cc9c9; --p7:#e08585; --p8:#b5c46a; --p9:#b0aaa3; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.6 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 18px 80px}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);
+         border-bottom:1px solid var(--line);padding:14px 0 10px;margin-bottom:14px}
+  h1{font-size:16px;margin:0 0 2px;letter-spacing:.02em;font-weight:600}
+  .sub{color:var(--dim);font-size:12px}
+  .sub b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+  input,button{font:inherit;color:inherit;background:var(--panel);
+       border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+  input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+  button{cursor:pointer;background:var(--chip);border-color:transparent}
+  button:hover{border-color:var(--accent)}
+  button.on{background:var(--accent);color:#fff}
+
+  .cols{display:grid;grid-template-columns:236px minmax(0,1fr);gap:18px;align-items:start}
+  @media (max-width:860px){ .cols{grid-template-columns:1fr} }
+
+  
+  .side{position:sticky;top:120px}
+  .side input{width:100%;margin-bottom:8px}
+  .plist{max-height:calc(100vh - 180px);overflow:auto;border:1px solid var(--line);
+         border-radius:8px;background:var(--panel)}
+  .pg{border-bottom:1px solid var(--line)}
+  .pg:last-child{border-bottom:none}
+  .pi{display:flex;justify-content:space-between;gap:6px;align-items:baseline;width:100%;
+      padding:5px 9px;cursor:pointer;font-size:13px;border:none;border-radius:0;
+      background:transparent;text-align:left}
+  .pi:hover{background:var(--chip)}
+  .pi.proj{font-weight:600}
+  .pi.repo{padding-left:20px;font-size:12.5px;color:var(--dim)}
+  .pi.on{background:var(--accent);color:#fff}
+  .pi .c{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:400}
+  .pi.on .c{color:rgba(255,255,255,.85)}
+  .pi .loc{font-size:10px;border:1px solid currentColor;border-radius:3px;padding:0 3px;margin-left:4px;opacity:.6}
+
+  
+  .who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+  .who h2{font-size:19px;margin:0;font-weight:600}
+  .who .t{color:var(--dim);font-size:12.5px}
+  .range{display:flex;gap:4px;margin-left:auto}
+  .range button{padding:3px 9px;font-size:12px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px;margin-bottom:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 11px}
+  .card .k{font-size:11.5px;color:var(--dim)}
+  .card .v{font-size:19px;font-variant-numeric:tabular-nums;line-height:1.3}
+  .card .v small{font-size:12px;color:var(--dim)}
+  section{margin:0 0 18px}
+  h3{font-size:14px;margin:0 0 6px;font-weight:600}
+  h3 small{font-weight:400;color:var(--dim);font-size:12px;margin-left:6px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .scroll{overflow-x:auto}
+  .note{padding:7px 11px;border-radius:8px;font-size:12px;line-height:1.75;
+        border-left:3px solid var(--warn);background:var(--warnbg);margin-bottom:14px}
+  .legend{font-size:12px;color:var(--dim);display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 6px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+
+  
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th{font-weight:500;color:var(--dim);text-align:left;font-size:11.5px;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:5px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.n,th.n{text-align:right}
+  .share{display:flex;height:14px;border-radius:3px;overflow:hidden;background:var(--track);min-width:160px}
+  .share i{display:block;height:100%}
+  .add{color:var(--p2)} .del{color:var(--p7)}
+  .muted{color:var(--dim)}
+
+  svg text{fill:var(--dim);font-size:11px}
+  svg .lab{fill:var(--ink);font-size:11.5px}
+  .tip{position:fixed;z-index:30;pointer-events:none;background:var(--panel);border:1px solid var(--line);
+       border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.5;max-width:420px;
+       box-shadow:0 4px 14px rgba(0,0,0,.12);display:none}
+  .tip b{font-weight:600}
+
+  
+  .feed{list-style:none;margin:0;padding:0}
+  .feed li{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+  .feed li:last-child{border-bottom:none}
+  .feed .tm{color:var(--dim);font-variant-numeric:tabular-nums;font-size:11.5px}
+  .feed .br{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:var(--chip);border-radius:4px;padding:0 5px}
+  .feed .tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
+  .feed .sub2{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .kind{font-weight:600}
+  .empty{padding:22px;text-align:center;color:var(--dim)}
+  details summary{cursor:pointer;color:var(--dim);font-size:12px}
+</style>
+
+<script src="data.js"></script><script src="fixture-views.js"></script>
+<div class="wrap">
+<header>
+  <h1>青屿 代码协作</h1>
+  <div class="sub" id="sub">载入中…</div>
+</header>
+<div class="cols">
+  <div class="side">
+    <input id="q" placeholder="找项目 / 仓库 / 人" autocomplete="off">
+    <div class="plist" id="plist"></div>
+  </div>
+  <div id="detail"><div class="empty">载入中…</div></div>
+</div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+(()=>{
+let OV = null;
+const CACHE = {};
+let SEL = null;
+let RANGE = 14;
+const DAY = 86400;
+
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtN = n => n == null ? "—" : n >= 10000 ? (n / 10000).toFixed(1) + " 万" : n.toLocaleString();
+const md = t => { const d = new Date(t * 1000); return (d.getMonth() + 1) + "-" + String(d.getDate()).padStart(2, "0"); };
+const hm = t => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const dayKey = t => { const d = new Date(t * 1000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+
+let COLOR = {};
+function setColors(people) {
+  COLOR = {};
+  const names = people.map(p => p.name).sort((a, b) => (a === "苏棠" ? -1 : b === "苏棠" ? 1 : 0));
+  names.forEach((n, i) => COLOR[n] = `var(--p${Math.min(i, 9)})`);
+}
+const col = n => COLOR[n] || "var(--p9)";
+
+
+function renderList() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const by = {};
+  OV.repos.forEach(r => (by[r.project] = by[r.project] || []).push(r));
+  let h = "";
+  OV.projects.forEach(p => {
+    let rs = by[p] || [];
+    if (q) rs = rs.filter(r => (p + " " + r.name + " " + r.people.map(x => x.name).join(" ")).toLowerCase().includes(q));
+    if (!rs.length) return;
+    const tot = rs.reduce((s, r) => s + r.total, 0);
+    const ppl = new Set(rs.flatMap(r => r.people.map(x => x.name))).size;
+    const on = SEL && SEL.kind === "project" && SEL.name === p;
+    h += `<div class="pg"><button class="pi proj${on ? " on" : ""}" data-k="project" data-n="${esc(p)}">
+      <span>${esc(p)}</span><span class="c">${tot} 次 · ${ppl} 人</span></button>`;
+    if (rs.length > 1 || on || q)
+      rs.forEach(r => {
+        const ron = SEL && SEL.kind === "repo" && SEL.name === r.name;
+        h += `<button class="pi repo${ron ? " on" : ""}" data-k="repo" data-n="${esc(r.name)}">
+          <span>${esc(r.name)}${r.source === "local" ? "" : '<span class="loc" title="本机没有克隆，只有提交数">云端</span>'}</span>
+          <span class="c">${r.total}</span></button>`;
+      });
+    h += "</div>";
+  });
+  document.getElementById("plist").innerHTML = h || '<div class="empty">没找到</div>';
+}
+document.getElementById("plist").addEventListener("click", e => {
+  const b = e.target.closest(".pi");
+  if (!b) return;
+  select(b.dataset.k, b.dataset.n);
+});
+document.getElementById("q").addEventListener("input", renderList);
+
+async function repoDetail(name) {
+  if (!CACHE[name]) CACHE[name] = fixtureViews.code.find(r=>r.name===name);
+  return CACHE[name];
+}
+
+async function select(kind, name) {
+  SEL = {kind, name};
+  try { localStorage.setItem("code.sel", JSON.stringify(SEL)); } catch (e) {}
+  renderList();
+  document.getElementById("detail").innerHTML = '<div class="empty">载入中…</div>';
+  const names = kind === "project" ? OV.repos.filter(r => r.project === name).map(r => r.name) : [name];
+  const repos = await Promise.all(names.map(repoDetail));
+  renderDetail(kind, name, repos);
+}
+
+
+function windowEnd() { return Math.floor(new Date(OV.generatedAt).getTime() / 1000); }
+function inRange(t) { return !RANGE || t >= windowEnd() - RANGE * DAY; }
+
+function renderDetail(kind, name, repos) {
+  const end = windowEnd();
+
+  const P = {};
+  repos.forEach(r => {
+    r.events.forEach(e => {
+      if (!inRange(e[1])) return;
+      const a = r.authors[e[2]];
+      const p = P[a] = P[a] || {name: a, commits: 0, merges: 0, syncs: 0, cadd: 0, cdel: 0, noLines: false, per: {}, last: 0, first: Infinity};
+      if (e[4] === 0) p.commits++; else if (e[4] === 1) p.merges++; else p.syncs++;
+      if (e[5] == null) p.noLines = true; else { p.cadd += e[5]; p.cdel += e[6]; }
+      p.per[r.name] = (p.per[r.name] || 0) + (e[4] === 0 ? 1 : 0);
+      p.last = Math.max(p.last, e[1]); p.first = Math.min(p.first, e[1]);
+    });
+  });
+
+  if (!RANGE) {
+    for (const k in P) delete P[k];
+    repos.forEach(r => r.people.forEach(q => {
+      const p = P[q.name] = P[q.name] || {name: q.name, commits: 0, merges: 0, syncs: 0, cadd: 0, cdel: 0, noLines: false, per: {}, last: 0, first: Infinity};
+      p.commits += q.commits; p.merges += q.merges; p.syncs += q.syncs;
+      if (q.cadd == null) p.noLines = true; else { p.cadd += q.cadd; p.cdel += q.cdel; }
+      p.per[r.name] = (p.per[r.name] || 0) + q.commits;
+      p.last = Math.max(p.last, Math.floor(new Date(q.last).getTime() / 1000));
+    }));
+  }
+  const people = Object.values(P).sort((a, b) => b.commits + b.merges - a.commits - a.merges);
+
+  const allPeople = {};
+  repos.forEach(r => r.people.forEach(p => allPeople[p.name] = (allPeople[p.name] || 0) + p.commits + p.merges));
+  setColors(Object.keys(allPeople).sort((a, b) => allPeople[b] - allPeople[a]).map(n => ({name: n})));
+
+  const commits = people.reduce((s, p) => s + p.commits, 0);
+  const merges = people.reduce((s, p) => s + p.merges + p.syncs, 0);
+  const anyLines = repos.some(r => r.source === "local" && r.lineStats !== false);
+  const cadd = people.reduce((s, p) => s + p.cadd, 0), cdel = people.reduce((s, p) => s + p.cdel, 0);
+  const wk = repos.reduce((s, r) => s + r.events.filter(e => e[1] >= end - 7 * DAY && e[4] === 0).length, 0);
+  const truncated = repos.reduce((s, r) => s + r.eventsTruncated, 0);
+
+  const rangeBtns = [[7, "近 7 天"], [14, "近 14 天"], [30, "近 30 天"], [0, "全部"]]
+    .map(([d, l]) => `<button data-r="${d}" class="${RANGE === d ? "on" : ""}">${l}</button>`).join("");
+
+  let h = `<div class="who"><h2>${esc(name)}</h2>
+    <span class="t">${kind === "project" ? repos.length + " 个仓库：" + repos.map(r => esc(r.name)).join("、") : esc(OV.repos.find(r => r.name === name).project)}</span>
+    <div class="range" id="range">${rangeBtns}</div></div>`;
+
+  h += `<div class="cards">
+    <div class="card"><div class="k">提交</div><div class="v">${commits}</div></div>
+    <div class="card"><div class="k">合并</div><div class="v">${merges}</div></div>
+    <div class="card"><div class="k">参与的人</div><div class="v">${people.length}</div></div>
+    <div class="card"><div class="k">新增代码行</div><div class="v add">${anyLines ? "+" + fmtN(cadd) : "—"}</div></div>
+    <div class="card"><div class="k">删除代码行</div><div class="v del">${anyLines ? "−" + fmtN(cdel) : "—"}</div></div>
+    <div class="card"><div class="k">最近 7 天提交</div><div class="v">${wk}</div></div>
+  </div>`;
+
+  const rnames = repos.map(r => r.name);
+  h += `<section><h3>谁写的<small>${RANGE ? "近 " + RANGE + " 天" : "全部（" + OV.since.slice(5) + " 起）"}；合并不算提交</small></h3><div class="box scroll"><table>
+    <tr><th>人</th>${kind === "project" && repos.length > 1 ? rnames.map(n => `<th class="n">${esc(n)}</th>`).join("") : ""}
+    <th class="n">提交</th><th class="n">合并</th><th class="n">新增</th><th class="n">删除</th><th>提交占比</th><th>最近一次</th></tr>`;
+  const maxC = Math.max(1, ...people.map(p => p.commits));
+  people.forEach(p => {
+    h += `<tr><td><span class="dot" style="background:${col(p.name)}"></span>${esc(p.name)}</td>
+      ${kind === "project" && repos.length > 1 ? rnames.map(n => `<td class="n">${p.per[n] || '<span class="muted">0</span>'}</td>`).join("") : ""}
+      <td class="n">${p.commits}</td><td class="n">${p.merges + p.syncs || '<span class="muted">0</span>'}</td>
+      <td class="n add">${p.noLines && !p.cadd ? "—" : "+" + fmtN(p.cadd)}</td><td class="n del">${p.noLines && !p.cdel ? "—" : "−" + fmtN(p.cdel)}</td>
+      <td><div class="share" style="width:${Math.max(4, 100 * p.commits / maxC)}%;min-width:0"><i style="width:100%;background:${col(p.name)}"></i></div></td>
+      <td class="muted">${p.last ? md(p.last) + " " + hm(p.last) : ""}</td></tr>`;
+  });
+  if (!people.length) h += `<tr><td colspan="9" class="empty">这段时间没有提交</td></tr>`;
+  h += `</table></div></section>`;
+
+  h += `<section><h3>每天谁在写<small>一格一天，方块面积 = 当天提交数；◆ = 合并</small></h3>
+    <div class="box scroll" id="lanes"></div></section>`;
+
+  repos.forEach((r, i) => {
+    if (r.source !== "local") {
+      h += `<section><h3>${esc(r.name)} 的分支与合并</h3><div class="box muted" style="font-size:12.5px">本机没有这个仓库的克隆，只有云端抓到的一条分支的提交，画不了合并图。</div></section>`;
+      return;
+    }
+    h += `<section><h3>${esc(r.name)} 的分支与合并<small>点颜色 = 谁提交的；弧线 = 合并进主线，虚线 = 拉取远端后合并</small></h3>
+      <div class="box scroll" id="g${i}"></div></section>`;
+  });
+
+  h += `<section><h3>一起改过的地方<small>按仓库分开列；每个仓库里两人以上动过的目录 / 文件排前面；数字 = 改到它的提交次数（全部时间窗）</small></h3><div class="box scroll" id="dirs"></div></section>`;
+
+  h += `<section><h3>最近动态<small>同一个人在同一条分支上连续的提交合成一条</small></h3><div class="box"><ul class="feed" id="feed"></ul></div></section>`;
+
+  for(const r of repos)h+=`<section><h3>${esc(r.file)}</h3><pre>${esc(r.code)}</pre></section>`;
+  document.getElementById("detail").innerHTML = h;
+  document.getElementById("range").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    RANGE = +b.dataset.r;
+    try { localStorage.setItem("code.range", RANGE); } catch (err) {}
+    renderDetail(kind, name, repos);
+  });
+  drawLanes(repos, people);
+  repos.forEach((r, i) => r.source === "local" && drawGraph(document.getElementById("g" + i), r));
+  drawDirs(repos);
+  drawFeed(repos, kind === "project" && repos.length > 1);
+}
+
+
+function drawLanes(repos, people) {
+  const end = windowEnd();
+  const start = RANGE ? end - RANGE * DAY : Math.floor(new Date(OV.since + "T00:00:00").getTime() / 1000);
+  const days = [];
+  for (let t = start; t <= end; t += DAY) days.push(dayKey(t));
+  if (days[days.length - 1] !== dayKey(end)) days.push(dayKey(end));
+  const cnt = {}, mg = {}, titles = {};
+  repos.forEach(r => r.events.forEach(e => {
+    if (!inRange(e[1])) return;
+    const k = r.authors[e[2]] + "|" + dayKey(e[1]);
+    if (e[4] === 0) cnt[k] = (cnt[k] || 0) + 1; else mg[k] = (mg[k] || 0) + 1;
+    (titles[k] = titles[k] || []).push((repos.length > 1 ? "[" + r.name + "] " : "") + e[7]);
+  }));
+  const max = Math.max(1, ...Object.values(cnt));
+  const box = document.getElementById("lanes");
+  const L = 92, cw = Math.max(12, Math.min(64, Math.floor((box.clientWidth - 26 - L - 8) / days.length))), rh = 30, top = 20;
+  const W = L + cw * days.length + 8, H = top + rh * Math.max(1, people.length) + 4;
+  let s = `<svg class="noterm" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="每人每天的提交数">`;
+  const every = Math.ceil(days.length / 16);
+  days.forEach((d, i) => {
+    const x = L + i * cw;
+    const wd = new Date(d + "T12:00:00").getDay();
+    if (wd === 0 || wd === 6) s += `<rect x="${x}" y="${top - 4}" width="${cw}" height="${H - top}" fill="var(--wk)"/>`;
+    if (i % every === 0) s += `<text x="${x + cw / 2}" y="12" text-anchor="middle">${+d.slice(5, 7)}-${d.slice(8)}</text>`;
+  });
+  people.forEach((p, j) => {
+    const y = top + j * rh;
+    s += `<text class="lab" x="${L - 8}" y="${y + rh / 2 + 4}" text-anchor="end">${esc(p.name)}</text>`;
+    s += `<line x1="${L}" x2="${W - 8}" y1="${y + rh / 2}" y2="${y + rh / 2}" stroke="var(--grid)"/>`;
+    days.forEach((d, i) => {
+      const k = p.name + "|" + d, c = cnt[k] || 0, m = mg[k] || 0;
+      if (!c && !m) return;
+      const cx = L + i * cw + cw / 2, cy = y + rh / 2;
+      const tt = `${p.name} · ${d.slice(5)} · 提交 ${c}${m ? " · 合并 " + m : ""}`;
+      const list = (titles[k] || []).slice(-8).join("\n");
+      if (c) {
+        const sz = Math.max(4, Math.sqrt(c / max) * (Math.min(cw, rh) - 4));
+        s += `<rect data-tip="${esc(tt + "\n" + list)}" x="${cx - sz / 2}" y="${cy - sz / 2}" width="${sz}" height="${sz}" rx="2" fill="${col(p.name)}" opacity=".9"/>`;
+      }
+      if (m) s += `<path data-tip="${esc(tt + "\n" + list)}" d="M${cx + cw / 2 - 5} ${y + 4} l4 4 l-4 4 l-4 -4z" fill="var(--ink)"/>`;
+    });
+  });
+  s += "</svg>";
+  document.getElementById("lanes").innerHTML = people.length ? s : '<div class="empty">这段时间没有提交</div>';
+}
+
+
+function drawGraph(el, r) {
+  const ev = r.events.filter(e => inRange(e[1]));
+  if (!ev.length) { el.innerHTML = '<div class="empty">这段时间没有提交</div>'; return; }
+  const t0 = Math.min(...ev.map(e => e[1])), t1 = Math.max(...ev.map(e => e[1]));
+  const cnt = {};
+  ev.forEach(e => cnt[e[3]] = (cnt[e[3]] || 0) + 1);
+  const main = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+
+  const span = {};
+  ev.forEach(e => {
+    const b = e[3];
+    const s = span[b] = span[b] || {b, a: e[1], z: e[1]};
+    s.a = Math.min(s.a, e[1]); s.z = Math.max(s.z, e[1]);
+  });
+  ev.forEach(e => { if (e[4] && e[8] != null) { const bi = r.branchNames.indexOf(e[8]); if (span[bi]) span[bi].z = Math.max(span[bi].z, e[1]); } });
+
+  const L = 150, R = 16;
+  const W = Math.max(640, el.clientWidth - 26);
+  const X = t => L + (t1 === t0 ? (W - L - R) / 2 : (t - t0) / (t1 - t0) * (W - L - R));
+
+  const lanes = [[]], laneOf = {};
+  laneOf[main] = 0;
+  Object.values(span).filter(s => s.b !== main).sort((a, b) => a.a - b.a).forEach(s => {
+    let k = 1;
+    for (; k < lanes.length; k++) if (lanes[k].every(o => X(s.a) > X(o.z) + 60 || X(s.z) + 60 < X(o.a))) break;
+    (lanes[k] = lanes[k] || []).push(s); laneOf[s.b] = k;
+  });
+  const rh = 26, top = 24, H = top + lanes.length * rh + 10;
+  const Y = b => top + (laneOf[b] || 0) * rh + rh / 2;
+  let s = `<svg class="noterm" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(r.name)} 的分支与合并">`;
+
+  const nd = Math.max(1, Math.round((t1 - t0) / DAY));
+  const step = Math.max(1, Math.ceil(nd / 14));
+  const d0 = new Date(t0 * 1000); d0.setHours(0, 0, 0, 0);
+  for (let t = d0.getTime() / 1000; t <= t1; t += DAY * step) {
+    if (t < t0) continue;
+    s += `<line x1="${X(t)}" x2="${X(t)}" y1="16" y2="${H - 6}" stroke="var(--grid)"/><text x="${X(t) + 3}" y="12">${md(t)}</text>`;
+  }
+
+  s += `<line x1="${L}" x2="${W - R}" y1="${Y(main)}" y2="${Y(main)}" stroke="var(--ink)" stroke-width="2" opacity=".35"/>`;
+  s += `<text class="lab" x="${L - 10}" y="${Y(main) + 4}" text-anchor="end" font-weight="600">${esc(r.branchNames[main])}（主线）</text>`;
+  Object.values(span).filter(x => x.b !== main).forEach(x => {
+    const y = Y(x.b);
+    s += `<line x1="${X(x.a)}" x2="${X(x.z)}" y1="${y}" y2="${y}" stroke="var(--dim)" stroke-width="1.5" opacity=".5"/>`;
+    const nm = r.branchNames[x.b];
+    const tx = X(x.a) - 6;
+    if (tx > L - 4 || laneOf[x.b] > 0) s += `<text x="${Math.max(4, tx)}" y="${y + 4}" text-anchor="${tx > 60 ? "end" : "start"}">${esc(nm.length > 22 ? nm.slice(0, 21) + "…" : nm)}</text>`;
+  });
+
+  const pos = {};
+  ev.forEach(e => pos[e[0]] = e);
+  ev.forEach(e => {
+    if (!e[4]) return;
+    const bi = e[8] != null ? r.branchNames.indexOf(e[8]) : -1;
+    const src = pos[e[9]] || (bi >= 0 && span[bi] ? [null, span[bi].z, 0, bi] : null);
+    if (!src) return;
+    const x1 = X(src[1]), y1 = Y(src[3]), x2 = X(e[1]), y2 = Y(e[3]);
+    if (y1 === y2) return;
+    const mx = Math.max(x1 + 10, x2 - 4);
+    s += `<path d="M${x1} ${y1} C ${mx} ${y1}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}" fill="none" stroke="${col(r.authors[e[2]])}" stroke-width="1.6" ${e[4] === 2 ? 'stroke-dasharray="4 3"' : ""} opacity=".85"/>`;
+  });
+
+  ev.forEach(e => {
+    const x = X(e[1]), y = Y(e[3]), a = r.authors[e[2]];
+    const tip = `${a} · ${md(e[1])} ${hm(e[1])} · ${r.branchNames[e[3]]}\n${e[7]}` +
+      (e[4] ? `\n${e[4] === 2 ? "拉取远端后合并" : "合并"}：${e[8]} → ${e[10]}` : "") +
+      (e[5] != null && !e[4] ? `\n代码 +${e[5]} −${e[6]}` : "") + `\n${e[0]}`;
+    if (e[4]) s += `<rect data-tip="${esc(tip)}" x="${x - 5}" y="${y - 5}" width="10" height="10" transform="rotate(45 ${x} ${y})" fill="var(--panel)" stroke="${col(a)}" stroke-width="2"/>`;
+    else s += `<circle data-tip="${esc(tip)}" cx="${x}" cy="${y}" r="${e[5] > 400 ? 6 : e[5] > 80 ? 4.5 : 3.5}" fill="${col(a)}" stroke="var(--panel)" stroke-width="1"/>`;
+  });
+  s += "</svg>";
+  const who = [...new Set(ev.map(e => r.authors[e[2]]))];
+  el.innerHTML = `<div class="legend">${who.map(a => `<span><span class="dot" style="background:${col(a)}"></span>${esc(a)}</span>`).join("")}
+    <span>● 提交（越大改得越多）</span><span>◇ 合并</span><span>${lanes.length - 1} 条支线</span></div>` + s;
+}
+
+function drawDirs(repos) {
+  const box = document.getElementById("dirs");
+
+  const withDirs = repos.filter(r => (r.dirs || []).length);
+  if (!withDirs.length) { box.innerHTML = '<div class="empty">没有行数数据（云端仓库）</div>'; return; }
+  const multi = withDirs.length > 1;
+
+  const block = r => {
+    const rows = r.dirs.map(d => ({...d}))
+      .sort((a, b) => (Object.keys(b.by).length > 1) - (Object.keys(a.by).length > 1) || b.n - a.n);
+    const shared = rows.filter(x => Object.keys(x.by).length > 1);
+    const show = (shared.length ? shared : rows).slice(0, 12);
+    const max = Math.max(...show.map(x => x.n));
+    let h = multi ? `<div style="font-weight:600;font-size:13px;margin:12px 0 4px;color:var(--ink)">${esc(r.name)}<span class="muted" style="font-weight:400;font-size:11.5px"> · 共 ${rows.length} 处</span></div>` : "";
+    if (!shared.length) h += `<div class="muted" style="font-size:12px;margin:2px 0 6px">还没有两个人一起改过的地方，下面是改得最多的。</div>`;
+    h += `<table><tr><th>目录 / 文件</th><th class="n">次数</th><th>谁改的</th><th>分别</th></tr>`;
+    show.forEach(x => {
+      const ps = Object.entries(x.by).sort((a, b) => b[1] - a[1]);
+      h += `<tr><td style="font-family:ui-monospace,Menlo,monospace;font-size:12px">${esc(x.dir)}</td>
+        <td class="n">${x.n}</td>
+        <td><div class="share" style="width:${Math.max(8, 100 * x.n / max)}%;min-width:0">${ps.map(([a, n]) => `<i title="${esc(a)} ${n}" style="width:${100 * n / x.n}%;background:${col(a)}"></i>`).join("")}</div></td>
+        <td class="muted">${ps.map(([a, n]) => esc(a) + " " + n).join(" · ")}</td></tr>`;
+    });
+    return h + "</table>";
+  };
+  box.innerHTML = withDirs.map(block).join("");
+}
+
+function drawFeed(repos, tagRepo) {
+  const all = [];
+  repos.forEach(r => r.events.forEach(e => all.push({r, e})));
+  repos.forEach(r => (r.mrs || []).forEach(m => all.push({r, mr: m, t: Math.floor(new Date(m.t).getTime() / 1000)})));
+  all.forEach(x => x.t = x.t || x.e[1]);
+  all.sort((a, b) => b.t - a.t);
+  const groups = [];
+  for (const x of all) {
+    if (groups.length >= 40) break;
+    const g = groups[groups.length - 1];
+    if (x.e && x.e[4] === 0 && g && g.kind === "c" && g.r === x.r && g.a === x.r.authors[x.e[2]] && g.b === x.e[3]) {
+      g.items.push(x.e); g.t0 = x.e[1]; continue;
+    }
+    if (x.mr) groups.push({kind: "mr", r: x.r, a: x.mr.a, m: x.mr, t1: x.t});
+    else if (x.e[4]) groups.push({kind: "m", r: x.r, a: x.r.authors[x.e[2]], e: x.e, t1: x.e[1]});
+    else groups.push({kind: "c", r: x.r, a: x.r.authors[x.e[2]], b: x.e[3], items: [x.e], t1: x.e[1], t0: x.e[1]});
+  }
+  const tag = r => tagRepo ? `<span class="tag">${esc(r.name)}</span>` : "";
+  const who = a => `<span class="dot" style="background:${col(a)}"></span><b>${esc(a)}</b>`;
+  let h = "";
+  groups.forEach(g => {
+    const when = `${md(g.t1)} ${hm(g.t1)}`;
+    if (g.kind === "c") {
+      const add = g.items.reduce((s, e) => s + (e[5] || 0), 0), del = g.items.reduce((s, e) => s + (e[6] || 0), 0);
+      const lines = g.items[0][5] == null ? "" : ` · <span class="add">+${add}</span> <span class="del">−${del}</span>`;
+      h += `<li><span class="tm">${when}</span><div>${who(g.a)} 在 <span class="br">${esc(g.r.branchNames[g.b])}</span> 上提交 ${g.items.length} 次${lines}${tag(g.r)}
+        <div class="sub2">${g.items.slice(0, 3).map(e => esc(e[7])).join("<br>")}${g.items.length > 3 ? `<br>…还有 ${g.items.length - 3} 条` : ""}</div></div></li>`;
+    } else if (g.kind === "m") {
+      const e = g.e;
+      const verb = e[4] === 2 ? `拉取远端 <span class="br">${esc(e[10])}</span> 后合并本地改动` : `把 <span class="br">${esc(e[8])}</span> 合进 <span class="br">${esc(e[10])}</span>`;
+      h += `<li><span class="tm">${when}</span><div>${who(g.a)} <span class="kind">${verb}</span>${tag(g.r)}</div></li>`;
+    } else {
+      const m = g.m;
+      h += `<li><span class="tm">${when}</span><div>${who(g.a)} 提了合并请求 <span class="br">${esc(m.src)}</span> → <span class="br">${esc(m.dst)}</span>（${esc(m.state)}）${tag(g.r)}
+        <div class="sub2">${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.title)}</a>` : esc(m.title)}</div></div></li>`;
+    }
+  });
+  document.getElementById("feed").innerHTML = h || '<li class="empty">没有动态</li>';
+}
+
+
+const tipEl = document.getElementById("tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (!t) { tipEl.style.display = "none"; return; }
+  const lines = t.dataset.tip.split("\n");
+  tipEl.innerHTML = "<b>" + esc(lines[0]) + "</b><br>" + lines.slice(1).map(esc).join("<br>");
+  tipEl.style.display = "block";
+  const w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
+  tipEl.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + "px";
+  tipEl.style.top = (e.clientY + hh + 20 > innerHeight ? e.clientY - hh - 10 : e.clientY + 14) + "px";
+});
+
+Promise.resolve({repos:fixtureViews.code,since:fixtureViews.from,generatedAt:fixtureViews.generated,projects:[...new Set(fixtureViews.code.map(r=>r.project))],pinned:fixtureViews.code[0].project}).then(d => {
+  if (d.error) { document.getElementById("detail").innerHTML = `<div class="empty">${esc(d.error)}</div>`; return; }
+  OV = d;
+  const loc = d.repos.filter(r => r.source === "local").length;
+  document.getElementById("sub").innerHTML =
+    `<b>${d.since}</b> 起 · ${d.projects.length} 个项目 · ${d.repos.length} 个仓库（本机 ${loc} 个有行数和分支）· 统计于 <b>${d.generatedAt.replace("T", " ").slice(5, 16)}</b>`;
+  let sel = null;
+  try { sel = JSON.parse(localStorage.getItem("code.sel")); const r = +localStorage.getItem("code.range"); if (!isNaN(r) && localStorage.getItem("code.range") != null) RANGE = r; } catch (e) {}
+  const ok = sel && (sel.kind === "project" ? d.projects.includes(sel.name) : d.repos.some(r => r.name === sel.name));
+  if (!ok) sel = {kind: "project", name: d.pinned};
+  const requestedRepo = new URLSearchParams(location.search).get("id");
+  if (requestedRepo && d.repos.some(repo => repo.name === requestedRepo)) {
+    sel = {kind: "repo", name: requestedRepo};
+  }
+  select(sel.kind, sel.name);
+}).catch(e => document.getElementById("detail").innerHTML = `<div class="empty">载入失败：${esc(e)}</div>`);
+
+})();
+</script>
